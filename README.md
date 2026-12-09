@@ -22,16 +22,32 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 
 ## Tech Stack
 
-- **Framework:** [Lynx](https://lynxjs.org/) (`@lynx-js/react`)
-- **Build Tool:** [Rspeedy](https://lynxjs.org/rspeedy/) (`@lynx-js/rspeedy`)
-- **Language:** TypeScript
-- **Testing:** [Rstest](https://rstest.rs/) (`@rstest/core`)
-- **APIs (Free & Keyless):**
-  - [Open-Meteo Forecast API](https://open-meteo.com/)
-  - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
-  - [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
-  - [BigDataCloud Reverse Geocode API](https://www.bigdatacloud.com/)
-  - [ipwho.is](https://ipwho.is/) (IP geolocation fallback)
+<p align="left">
+  <a href="https://lynxjs.org/">
+    <img src="./src/assets/lynx-logo.png" alt="Lynx Framework" height="48" />
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://lynxjs.org/react/">
+    <img src="./src/assets/react-logo.png" alt="ReactLynx" height="48" />
+  </a>
+</p>
+
+| Category | Technology | Details |
+| --- | --- | --- |
+| **Framework** | <img src="./src/assets/lynx-logo.png" alt="Lynx" height="20" /> [Lynx](https://lynxjs.org/) | Cross-platform native UI runtime |
+| **UI Library** | <img src="./src/assets/react-logo.png" alt="ReactLynx" height="20" /> [ReactLynx](https://lynxjs.org/react/) | `@lynx-js/react` |
+| **Routing** | [React Router](https://reactrouter.com/) | `react-router` (`MemoryRouter`) |
+| **Build Tool** | [Rspeedy](https://lynxjs.org/rspeedy/) | `@lynx-js/rspeedy` + Rsbuild plugins |
+| **Language** | TypeScript | Strict mode with `@rsbuild/plugin-type-check` |
+| **Testing** | [Rstest](https://rstest.rs/) | `@rstest/core` + `@lynx-js/react/testing-library` |
+
+### APIs (Free & Keyless)
+
+- [Open-Meteo Forecast API](https://open-meteo.com/)
+- [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
+- [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
+- [BigDataCloud Reverse Geocode API](https://www.bigdatacloud.com/)
+- [ipwho.is](https://ipwho.is/) (IP geolocation fallback)
 
 ## Project Structure
 
@@ -39,10 +55,18 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 ├── lynx.config.ts                 # Rspeedy & Lynx plugin configuration
 ├── rstest.config.ts               # Rstest configuration
 ├── src/
-│   ├── App.tsx                    # Main application state, themes, and layout
+│   ├── App.tsx                    # Route-based app entry (MemoryRouter + Routes)
 │   ├── App.css                    # 3D perspective, glassmorphism, and theme styles
 │   ├── index.tsx                  # App entry point
+│   ├── assets/
+│   │   ├── lynx-logo.png          # Lynx logo asset
+│   │   ├── react-logo.png         # React logo asset
+│   │   └── arrow.png              # UI arrow asset
+│   ├── hooks/
+│   │   └── useWeatherApp.ts       # Weather state, geolocation, clock, and units hook
 │   ├── components/
+│   │   ├── AppShell.tsx           # Shared 3D layout, header, quick strip, bottom nav
+│   │   ├── AdvisoryBanner.tsx     # Dismissible weather advisory banner
 │   │   ├── SplashScreen3D.tsx     # 3D animated splash screen
 │   │   ├── HeroCard3D.tsx         # Interactive 3D weather hero card
 │   │   ├── WeatherScene3D.tsx     # Sculpted 3D weather illustrations
