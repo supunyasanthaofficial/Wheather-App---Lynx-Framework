@@ -9,7 +9,8 @@
     "test": "rstest run"
   },
   "dependencies": {
-    "@lynx-js/react": "^0.129.3"
+    "@lynx-js/react": "^0.129.3",
+    "react-router": "^6.30.6"
   },
   "devDependencies": {
     "@lynx-js/preact-devtools": "^5.0.1-20260827072047-5f77e12",
