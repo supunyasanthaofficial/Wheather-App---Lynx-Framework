@@ -95,6 +95,33 @@ test('switches saved cities, shows My Location chip, and opens locations modal',
   expect(await findByText('📍 Use My Real Location')).toBeInTheDocument();
 });
 
+test('navigates between app routes via the bottom navigation bar', async () => {
+  const { findByText, queryByText } = render(<App splashDurationMs={0} />);
+
+  const forecastTab = await findByText('Forecast');
+  fireEvent.tap(forecastTab);
+  expect(await findByText('24-HOUR FORECAST')).toBeInTheDocument();
+  expect(await findByText('7-DAY OUTLOOK')).toBeInTheDocument();
+  expect(queryByText('ATMOSPHERIC TELEMETRY')).not.toBeInTheDocument();
+
+  const clockTab = await findByText('Clock');
+  fireEvent.tap(clockTab);
+  expect(await findByText('WORLD CLOCK')).toBeInTheDocument();
+  expect(queryByText('7-DAY OUTLOOK')).not.toBeInTheDocument();
+
+  const metricsTab = await findByText('Metrics');
+  fireEvent.tap(metricsTab);
+  expect(await findByText('ATMOSPHERIC TELEMETRY')).toBeInTheDocument();
+
+  const citiesTab = await findByText('Cities');
+  fireEvent.tap(citiesTab);
+  expect(await findByText('Locations')).toBeInTheDocument();
+
+  const doneBtn = await findByText('Done');
+  fireEvent.tap(doneBtn);
+  expect(await findByText('WORLD CLOCK')).toBeInTheDocument();
+});
+
 test('weather helper utilities convert units and classify metrics accurately', () => {
   expect(formatTemp(20, 'C')).toBe('20°');
   expect(formatTemp(20, 'F')).toBe('68°');
