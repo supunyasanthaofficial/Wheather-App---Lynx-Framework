@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from '@rstest/core';
 
 import {
   assertSafeApiUrl,
+  configureBffBaseUrl,
   isValidCoordinates,
   roundCoordinate,
   sanitizeSearchQuery,
@@ -32,6 +33,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  configureBffBaseUrl(null);
   clearWeatherCaches();
 });
 
@@ -258,4 +260,31 @@ test('searchCities caches results and sanitizes input', async () => {
   expect(r1[0].name).toBe('Seoul');
   expect(r1[0].latitude).toBe(37.57);
   expect(r2[0].name).toBe('Seoul');
+});
+
+test('configureBffBaseUrl routes weather calls through BFF and rejects insecure remote HTTP', async () => {
+  expect(() => configureBffBaseUrl('http://remote.example.com')).toThrow(
+    /Insecure BFF protocol/i,
+  );
+
+  configureBffBaseUrl('http://localhost:8787');
+  let requestedUrl = '';
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requestedUrl = String(input);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        forecast: createValidForecastPayload(),
+        airQuality: { current: { us_aqi: 19, pm2_5: 5.0, pm10: 10.0, ozone: 30, nitrogen_dioxide: 8 } },
+      }),
+    } as Response;
+  }) as typeof fetch;
+
+  const bundle = await fetchWeatherBundle(PRESET_CITIES[0]);
+  expect(requestedUrl).toBe(
+    'http://localhost:8787/api/v1/weather?lat=37.77&lon=-122.42',
+  );
+  expect(bundle.source).toBe('live');
+  expect(bundle.airQuality.usAqi).toBe(19);
 });
