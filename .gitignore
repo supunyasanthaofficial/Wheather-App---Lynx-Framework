@@ -2,9 +2,12 @@
 .DS_Store
 *.local
 *.log*
+.env
+.env.*
+!.env.example
 
 # Dist
-node_modules
+node_modules/
 dist/
 
 # IDE
