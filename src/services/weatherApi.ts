@@ -1,6 +1,7 @@
 import {
   SECURITY_LIMITS,
   assertSafeApiUrl,
+  getBffBaseUrl,
   isValidCoordinates,
   roundCoordinate,
   sanitizeSearchQuery,
@@ -216,9 +217,11 @@ export async function detectCurrentLocation(): Promise<CityLocation | null> {
     let admin1: string | undefined;
 
     try {
-      const rawGeo = await fetchJsonWithTimeout(
-        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
-      );
+      const bffBase = getBffBaseUrl();
+      const reverseUrl = bffBase
+        ? `${bffBase}/api/v1/reverse-geocode?lat=${latitude}&lon=${longitude}`
+        : `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`;
+      const rawGeo = await fetchJsonWithTimeout(reverseUrl);
       const geo = validateReverseGeocodeResponse(rawGeo);
       name = geo.city || geo.locality || name;
       country = geo.countryName || country;
@@ -282,9 +285,12 @@ export async function searchCities(
 
   try {
     const results = await dedupeInFlight(`search:${normalizedKey}`, async () => {
-      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-        sanitized,
-      )}&count=6&language=en&format=json`;
+      const bffBase = getBffBaseUrl();
+      const url = bffBase
+        ? `${bffBase}/api/v1/search?q=${encodeURIComponent(sanitized)}`
+        : `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+            sanitized,
+          )}&count=6&language=en&format=json`;
       const rawData = await fetchJsonWithTimeout(url, {
         signal: options?.signal,
       });
@@ -349,15 +355,31 @@ export async function fetchWeatherBundle(
 
   try {
     const bundle = await dedupeInFlight(`weather:${cacheKey}`, async () => {
-      const [rawForecast, rawAqi] = await Promise.all([
-        fetchJsonWithTimeout(forecastUrl, {
-          signal: options.signal,
-          retries: SECURITY_LIMITS.maxRetries,
-        }),
-        fetchJsonWithTimeout(aqiUrl, {
-          signal: options.signal,
-        }).catch(() => ({})),
-      ]);
+      const bffBase = getBffBaseUrl();
+      let rawForecast: unknown;
+      let rawAqi: unknown;
+
+      if (bffBase) {
+        const bffPayload = (await fetchJsonWithTimeout(
+          `${bffBase}/api/v1/weather?lat=${latitude}&lon=${longitude}`,
+          {
+            signal: options.signal,
+            retries: SECURITY_LIMITS.maxRetries,
+          },
+        )) as { forecast?: unknown; airQuality?: unknown };
+        rawForecast = bffPayload?.forecast;
+        rawAqi = bffPayload?.airQuality ?? {};
+      } else {
+        [rawForecast, rawAqi] = await Promise.all([
+          fetchJsonWithTimeout(forecastUrl, {
+            signal: options.signal,
+            retries: SECURITY_LIMITS.maxRetries,
+          }),
+          fetchJsonWithTimeout(aqiUrl, {
+            signal: options.signal,
+          }).catch(() => ({})),
+        ]);
+      }
 
       const forecast = validateForecastResponse(rawForecast);
       const aqiRes = validateAirQualityResponse(rawAqi);
