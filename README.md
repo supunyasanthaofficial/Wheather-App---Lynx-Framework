@@ -1,12 +1,12 @@
 # Lynx Weather 3D
 
-A cross-platform 3D Weather & Atmospheric Telemetry mobile application built with **ReactLynx**, **Rspeedy**, and **TypeScript**.
+A cross-platform 3D Weather & Atmospheric Telemetry mobile application built with **ReactLynx**, **Rspeedy**, and **TypeScript**, paired with an optional **Fastify + Redis** Backend-for-Frontend (BFF) proxy for production security and scalability.
 
 ## Features
 
 - **3D Splash Screen (`SplashScreen3D`)** — Animated atmospheric launch screen with progress bar, live status text, auto-entry, and an `Enter App →` action.
-- **Interactive 3D Hero Card (`HeroCard3D` & `WeatherScene3D`)** — Sculpted 3D CSS weather scenes (sun, moon with craters, volumetric clouds, rain, snow, storm lightning, fog), perspective tilt cycling (`3D Center`, `3D Left`, `3D Right`), live local time badge, and tap-to-toggle **Live Details** view (precipitation, cloud cover, dew point, visibility).
-- **Real-Time Location & City Manager (`CitySearchModal`)** — Automatic current location detection using GPS (`navigator.geolocation`) + reverse geocoding with IP geolocation fallback, plus global city search and saved cities switching.
+- **Interactive 3D Hero Card (`HeroCard3D` & `WeatherScene3D`)** — Sculpted 3D CSS weather scenes (sun, moon with craters, volumetric clouds, rain, snow, storm lightning, fog), perspective tilt cycling (`3D Center`, `3D Left`, `3D Right`), isolated live local time badge, and tap-to-toggle **Live Details** view (precipitation, cloud cover, dew point, visibility).
+- **Real-Time Location & City Manager (`CitySearchModal`)** — Automatic current location detection using GPS (`navigator.geolocation`) + reverse geocoding with IP geolocation fallback, plus debounced/sanitized global city search and saved cities switching.
 - **24-Hour Hourly Forecast (`HourlyForecast`)** — Horizontally scrollable 24-hour outlook; tap any hour card to inspect condition, feels-like temperature, wind speed, and UV index.
 - **7-Day Daily Forecast (`DailyForecast`)** — Scaled min-to-max temperature range bars with expandable rows showing sunrise, sunset, UV max, precipitation sum, and max wind speed.
 - **3D Atmospheric Telemetry Grid (`MetricsGrid3D`)** — Clickable glassmorphic bento cards for:
@@ -16,9 +16,24 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
   - **Humidity & Dew Point**
   - **Pressure & Visibility**
   - **Solar Cycle** (sunrise/sunset)
-- **Real-Time World Clock (`WorldClock3D`)** — Live 1-second ticking clocks (`HH:MM:SS`) for the active city and all saved cities, `12H` / `24H` toggle, day/night indicators, and tap-to-switch-city.
+- **Real-Time World Clock (`WorldClock3D`)** — Isolated 1-second ticking clocks (`HH:MM:SS`) for the active city and all saved cities, `12H` / `24H` toggle, day/night indicators, and tap-to-switch-city.
 - **Dynamic Atmospheric Themes & Units** — Adaptive themes (`clear-day`, `clear-night`, `cloudy`, `rain`, `storm`, `snow`, `fog`), dismissible weather advisory banner, and instant `°C` / `°F` and `km/h` / `mph` toggles.
 - **Offline Demo Fallback** — Automatic fallback profiles for preset cities (`San Francisco`, `Tokyo`, `London`, `New York`, `Dubai`, `Reykjavik`) with a `LIVE` / `OFFLINE DEMO` status indicator.
+
+## Security & Scalability
+
+### Client-Side (Lynx App)
+- **HTTPS & Host Allowlist (`src/config/security.ts`)** — Blocks non-HTTPS endpoints, embedded URL credentials, and untrusted hosts before `fetch` is invoked.
+- **Zero-Trust Runtime Validation (`src/utils/apiValidation.ts`)** — Validates all external weather, air quality, geocoding, and location JSON payloads at runtime before updating UI state.
+- **Location Privacy & Input Sanitization** — Rounds coordinates to 2 decimal places (`~1.1 km`) to protect exact user location and improve cache hits; strips control/markup characters and caps search input length (`64` chars) with `300ms` debouncing.
+- **Bounded LRU/TTL Cache & Request Deduplication (`src/services/weatherCache.ts`)** — In-memory TTL cache with stale-while-error fallback, LRU eviction, and concurrent in-flight request coalescing.
+- **Isolated Clock & Race-Condition Protection** — `useLiveClock` isolates 1-second ticks to clock components (preventing full-app re-renders), while `AbortController` cancels stale city requests on rapid switching.
+- **Zero-Dependency ReactLynx Router (`src/router/LynxRouter.tsx`)** — Exact-match `MemoryRouter` with bounded history stack, eliminating external router ReDoS risks and reducing bundle size.
+
+### Backend-for-Frontend (`server/`)
+- **Fastify + TypeScript Proxy** — Secured with `@fastify/helmet`, explicit CORS allowlist, sliding-window rate limiting (`@fastify/rate-limit`), Zod validation, PII log redaction, and sanitized error responses.
+- **Redis Geo-Grid Caching** — Caches normalized weather payloads by rounded geo-grid cell (`lat.toFixed(2),lon.toFixed(2)`) with `X-Cache`, `X-Geo-Grid`, and CDN `Cache-Control` headers; falls back cleanly to a bounded in-memory cache when `REDIS_URL` is omitted.
+- **CI/CD & Dependency Hygiene** — GitHub Actions workflow (`.github/workflows/ci.yml`) running typecheck, unit tests, production builds, `.env` leak checks, and `pnpm audit --audit-level=high`, plus weekly Dependabot updates.
 
 ## Tech Stack
 
@@ -36,10 +51,12 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 | --- | --- | --- |
 | **Framework** | <img src="./src/assets/lynx-logo.png" alt="Lynx" height="20" /> [Lynx](https://lynxjs.org/) | Cross-platform native UI runtime |
 | **UI Library** | <img src="./src/assets/react-logo.png" alt="ReactLynx" height="20" /> [ReactLynx](https://lynxjs.org/react/) | `@lynx-js/react` |
-| **Routing** | [React Router](https://reactrouter.com/) | `react-router` (`MemoryRouter`) |
+| **Routing** | ReactLynx-Native Router | `src/router/LynxRouter.tsx` (`MemoryRouter` + `Routes`) |
 | **Build Tool** | [Rspeedy](https://lynxjs.org/rspeedy/) | `@lynx-js/rspeedy` + Rsbuild plugins |
+| **BFF Server** | [Fastify](https://fastify.dev/) + [Zod](https://zod.dev/) + [ioredis](https://github.com/redis/ioredis) | Rate-limited geo-grid caching proxy (`server/`) |
 | **Language** | TypeScript | Strict mode with `@rsbuild/plugin-type-check` |
-| **Testing** | [Rstest](https://rstest.rs/) | `@rstest/core` + `@lynx-js/react/testing-library` |
+| **Testing** | [Rstest](https://rstest.rs/) & [Vitest](https://vitest.dev/) | Lynx component/unit tests + BFF integration tests |
+| **CI/CD & Ops** | GitHub Actions, Dependabot, Docker | Automated builds, security audits, and Redis Compose |
 
 ### APIs (Free & Keyless)
 
@@ -52,18 +69,27 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 ## Project Structure
 
 ```text
+├── .github/
+│   ├── dependabot.yml             # Weekly automated dependency & security PRs
+│   └── workflows/
+│       └── ci.yml                 # CI pipeline (Lynx app, BFF server, security audit)
 ├── lynx.config.ts                 # Rspeedy & Lynx plugin configuration
 ├── rstest.config.ts               # Rstest configuration
 ├── src/
 │   ├── App.tsx                    # Route-based app entry (MemoryRouter + Routes)
 │   ├── App.css                    # 3D perspective, glassmorphism, and theme styles
 │   ├── index.tsx                  # App entry point
+│   ├── config/
+│   │   └── security.ts            # HTTPS/host allowlist, BFF config, input/coord hygiene
+│   ├── router/
+│   │   └── LynxRouter.tsx         # Zero-dependency ReactLynx-native MemoryRouter
 │   ├── assets/
 │   │   ├── lynx-logo.png          # Lynx logo asset
 │   │   ├── react-logo.png         # React logo asset
 │   │   └── arrow.png              # UI arrow asset
 │   ├── hooks/
-│   │   └── useWeatherApp.ts       # Weather state, geolocation, clock, and units hook
+│   │   ├── useLiveClock.ts        # Isolated 1-second clock ticker hook
+│   │   └── useWeatherApp.ts       # Weather state, geolocation, cancellation, and units
 │   ├── components/
 │   │   ├── AppShell.tsx           # Shared 3D layout, header, quick strip, bottom nav
 │   │   ├── AdvisoryBanner.tsx     # Dismissible weather advisory banner
@@ -74,15 +100,31 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 │   │   ├── DailyForecast.tsx      # 7-day expandable forecast
 │   │   ├── MetricsGrid3D.tsx      # 6-card 3D telemetry bento grid
 │   │   ├── WorldClock3D.tsx       # Live multi-city world clock
-│   │   └── CitySearchModal.tsx    # City search & saved cities modal
+│   │   └── CitySearchModal.tsx    # Debounced city search & saved cities modal
 │   ├── services/
-│   │   └── weatherApi.ts          # API client, geolocation, and offline fallback
+│   │   ├── weatherCache.ts        # Bounded LRU/TTL cache & in-flight deduplication
+│   │   └── weatherApi.ts          # Hardened API client, optional BFF routing, fallback
 │   ├── types/
 │   │   └── weather.ts             # Weather, forecast, AQI, and theme types
 │   ├── utils/
+│   │   ├── apiValidation.ts       # Runtime external API payload validators
 │   │   └── weatherCodes.ts        # WMO codes, unit formatting, AQI/UV/time helpers
 │   └── __tests__/
-│       └── index.test.tsx         # Unit & component tests
+│       ├── index.test.tsx         # UI, routing, and weather utility tests
+│       └── securityAndScale.test.tsx # Security, validation, caching, and BFF tests
+├── server/
+│   ├── Dockerfile                 # Multi-stage non-root production container
+│   ├── docker-compose.yml         # BFF + Redis 7 production stack
+│   ├── .env.example               # Documented BFF environment variables
+│   └── src/
+│       ├── app.ts                 # Fastify server, Helmet, CORS, rate limit, routes
+│       ├── cache.ts               # Redis + bounded in-memory fallback cache store
+│       ├── config.ts              # Zod-validated environment config
+│       ├── validation.ts          # Request & upstream Zod schemas + SSRF allowlist
+│       ├── weatherService.ts      # Geo-grid caching & deduplicated upstream proxy
+│       ├── index.ts               # Graceful-shutdown server entrypoint
+│       └── __tests__/
+│           └── app.test.ts        # BFF route, caching, rate-limit, and error tests
 └── LICENSE
 ```
 
@@ -91,22 +133,35 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 ### Prerequisites
 
 - **Node.js** `>=20.19.0` or `>=22.12.0`
-- **pnpm** (recommended) or npm
+- **pnpm** `12+` (recommended)
 - **Lynx Explorer** app on Android/iOS (or emulator) to preview on device
+- **Docker** (optional, for running the BFF with Redis)
 
-### Installation
+### 1. Lynx Mobile App
 
 ```bash
 pnpm install
-```
-
-### Run Development Server
-
-```bash
 pnpm run dev
 ```
 
 Scan the QR code printed in the terminal using **Lynx Explorer** to preview the app live with hot reload.
+
+### 2. Optional BFF Proxy Server (`server/`)
+
+Run locally with zero external dependencies (uses in-memory LRU/TTL cache):
+
+```bash
+pnpm --dir server install
+pnpm --dir server run dev
+```
+
+Or run the full **BFF + Redis** stack via Docker Compose:
+
+```bash
+docker compose -f server/docker-compose.yml up --build
+```
+
+To point the Lynx app at your BFF instance, call `configureBffBaseUrl('https://your-bff-host')` (or `http://localhost:8787` for local dev) from `src/config/security.ts`.
 
 ### Available Scripts
 
@@ -115,7 +170,10 @@ Scan the QR code printed in the terminal using **Lynx Explorer** to preview the 
 | `pnpm run dev` | Start the Rspeedy development server with QR code |
 | `pnpm run build` | Build the production Lynx bundle (`dist/main.lynx.bundle`) with type checking |
 | `pnpm run preview` | Preview the production build locally |
-| `pnpm run test` | Run the test suite with Rstest |
+| `pnpm run test` | Run the Lynx app test suite with Rstest |
+| `pnpm --dir server run dev` | Start the Fastify BFF in watch mode (`http://localhost:8787`) |
+| `pnpm --dir server run test` | Run the BFF integration test suite with Vitest |
+| `pnpm --dir server run build` | Compile the BFF TypeScript build (`server/dist/`) |
 
 ## License
 
