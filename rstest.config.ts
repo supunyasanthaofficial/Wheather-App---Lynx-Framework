@@ -3,4 +3,5 @@ import { defineConfig } from '@rstest/core';
 
 export default defineConfig({
   extends: withLynxConfig(),
+  exclude: ['**/node_modules/**', '**/dist/**', 'server/**'],
 });
