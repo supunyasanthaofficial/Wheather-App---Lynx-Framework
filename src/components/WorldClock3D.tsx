@@ -1,5 +1,6 @@
 import { useState } from '@lynx-js/react';
 
+import { useLiveClock } from '../hooks/useLiveClock.js';
 import type { CityLocation } from '../types/weather.js';
 import {
   formatZonedDate,
@@ -8,7 +9,7 @@ import {
 } from '../utils/weatherCodes.js';
 
 interface WorldClock3DProps {
-  now: Date;
+  now?: Date;
   activeCity: CityLocation;
   cities: CityLocation[];
   onSelectCity: (city: CityLocation) => void;
@@ -21,6 +22,7 @@ export function WorldClock3D({
   onSelectCity,
 }: WorldClock3DProps) {
   const [use24Hour, setUse24Hour] = useState(false);
+  const liveNow = useLiveClock(now);
 
   const uniqueCities = cities.some((c) => c.id === activeCity.id)
     ? cities
@@ -52,9 +54,9 @@ export function WorldClock3D({
         <view className="WorldClockTrack">
           {uniqueCities.map((city) => {
             const isActive = city.id === activeCity.id;
-            const isDay = isZonedDaytime(now, city.timezone);
-            const timeStr = formatZonedTime(now, city.timezone, use24Hour);
-            const dateStr = formatZonedDate(now, city.timezone);
+            const isDay = isZonedDaytime(liveNow, city.timezone);
+            const timeStr = formatZonedTime(liveNow, city.timezone, use24Hour);
+            const dateStr = formatZonedDate(liveNow, city.timezone);
 
             return (
               <view
