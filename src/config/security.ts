@@ -24,9 +24,53 @@ export const CACHE_CONFIG = {
   maxSearchEntries: 40,
 } as const;
 
+let configuredBffOrigin: string | null = null;
+
+function isLoopbackHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return lower === 'localhost' || lower === '127.0.0.1';
+}
+
+/**
+ * Optionally configures a Backend-for-Frontend (BFF) base URL for the Lynx app.
+ * Remote BFF origins must use HTTPS; HTTP is only permitted for local loopback dev.
+ */
+export function configureBffBaseUrl(rawUrl: string | null): string | null {
+  if (!rawUrl || !rawUrl.trim()) {
+    configuredBffOrigin = null;
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('Invalid BFF base URL');
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new Error('BFF URL must not contain credentials');
+  }
+
+  const isSecure =
+    parsed.protocol === 'https:' ||
+    (parsed.protocol === 'http:' && isLoopbackHost(parsed.hostname));
+
+  if (!isSecure) {
+    throw new Error(`Insecure BFF protocol: ${parsed.protocol}`);
+  }
+
+  configuredBffOrigin = parsed.origin;
+  return configuredBffOrigin;
+}
+
+export function getBffBaseUrl(): string | null {
+  return configuredBffOrigin;
+}
+
 /**
  * Enforces HTTPS-only requests to explicitly allowlisted API hosts
- * and rejects URLs containing embedded credentials.
+ * (or the explicitly configured BFF origin) and rejects embedded credentials.
  */
 export function assertSafeApiUrl(rawUrl: string): URL {
   let parsed: URL;
@@ -36,12 +80,16 @@ export function assertSafeApiUrl(rawUrl: string): URL {
     throw new Error('Blocked invalid API URL');
   }
 
-  if (parsed.protocol !== 'https:') {
-    throw new Error(`Blocked insecure protocol: ${parsed.protocol}`);
-  }
-
   if (parsed.username || parsed.password) {
     throw new Error('Blocked URL with embedded credentials');
+  }
+
+  if (configuredBffOrigin && parsed.origin === configuredBffOrigin) {
+    return parsed;
+  }
+
+  if (parsed.protocol !== 'https:') {
+    throw new Error(`Blocked insecure protocol: ${parsed.protocol}`);
   }
 
   if (!ALLOWED_API_HOSTS.has(parsed.hostname.toLowerCase())) {
