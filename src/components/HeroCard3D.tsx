@@ -1,5 +1,6 @@
 import { useState } from '@lynx-js/react';
 
+import { useLiveClock } from '../hooks/useLiveClock.js';
 import type {
   CurrentWeather,
   DailyForecastItem,
@@ -20,7 +21,7 @@ import { WeatherScene3D } from './WeatherScene3D.js';
 interface HeroCard3DProps {
   current: CurrentWeather;
   today?: DailyForecastItem;
-  now: Date;
+  now?: Date;
   timezone?: string;
   tempUnit: TempUnit;
   windUnit: WindUnit;
@@ -31,6 +32,25 @@ const TILT_MODES = [
   { label: '3D Left', transform: 'perspective(900px) rotateX(6deg) rotateY(-9deg) scale(1.01)' },
   { label: '3D Right', transform: 'perspective(900px) rotateX(6deg) rotateY(9deg) scale(1.01)' },
 ];
+
+function HeroClockBadge({
+  isDay,
+  now,
+  timezone,
+}: {
+  isDay: boolean;
+  now?: Date;
+  timezone?: string;
+}) {
+  const liveNow = useLiveClock(now);
+  return (
+    <view className="HeroCard3D-badge">
+      <text className="HeroCard3D-badgeText">
+        {`${isDay ? 'DAYLIGHT' : 'NIGHT'} • ${formatZonedTime(liveNow, timezone)}`}
+      </text>
+    </view>
+  );
+}
 
 export function HeroCard3D({
   current,
@@ -66,11 +86,11 @@ export function HeroCard3D({
       >
         <view className="HeroCard3D-gloss" />
         <view className="HeroCard3D-topRow">
-          <view className="HeroCard3D-badge">
-            <text className="HeroCard3D-badgeText">
-              {`${current.isDay ? 'DAYLIGHT' : 'NIGHT'} • ${formatZonedTime(now, timezone)}`}
-            </text>
-          </view>
+          <HeroClockBadge
+            isDay={current.isDay}
+            now={now}
+            timezone={timezone}
+          />
 
           <view className="HeroCard3D-chipGroup">
             <view className="HeroCard3D-tiltChip">
