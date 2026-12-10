@@ -6,7 +6,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
-} from 'react-router';
+} from './router/LynxRouter.js';
 
 import './App.css';
 import { AdvisoryBanner } from './components/AdvisoryBanner.js';
