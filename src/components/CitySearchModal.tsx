@@ -1,7 +1,10 @@
-import { useState } from '@lynx-js/react';
+import { useCallback, useEffect, useRef, useState } from '@lynx-js/react';
 
+import { SECURITY_LIMITS, sanitizeSearchQuery } from '../config/security.js';
 import { PRESET_CITIES, searchCities } from '../services/weatherApi.js';
 import type { CityLocation } from '../types/weather.js';
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface CitySearchModalProps {
   visible: boolean;
@@ -27,30 +30,78 @@ export function CitySearchModal({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CityLocation[]>(PRESET_CITIES);
   const [searching, setSearching] = useState(false);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const runSearch = useCallback(async (text: string) => {
+    const cleaned = sanitizeSearchQuery(text);
+    if (!cleaned) {
+      setResults(PRESET_CITIES);
+      setSearching(false);
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    abortRef.current = controller;
+
+    setSearching(true);
+    try {
+      const found = await searchCities(cleaned, {
+        signal: controller?.signal,
+      });
+      if (!controller?.signal.aborted) {
+        setResults(found);
+      }
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) {
+        setResults(PRESET_CITIES);
+      }
+    } finally {
+      if (!controller?.signal.aborted) {
+        setSearching(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      abortRef.current?.abort();
+    };
+  }, []);
 
   if (!visible) {
     return null;
   }
 
-  const runSearch = async (text: string) => {
-    setSearching(true);
-    try {
-      const found = await searchCities(text);
-      setResults(found);
-    } finally {
-      setSearching(false);
-    }
-  };
-
   const handleInput = (e: { detail: { value: string } }) => {
-    const next = e.detail.value;
+    const next = e.detail.value.slice(0, SECURITY_LIMITS.maxSearchQueryLength);
     setQuery(next);
-    if (!next.trim()) {
-      setResults(PRESET_CITIES);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
     }
+
+    if (!sanitizeSearchQuery(next)) {
+      abortRef.current?.abort();
+      setResults(PRESET_CITIES);
+      setSearching(false);
+      return;
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      void runSearch(next);
+    }, SEARCH_DEBOUNCE_MS);
   };
 
   const handleConfirm = (e: { detail: { value: string } }) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
     void runSearch(e.detail.value);
   };
 
