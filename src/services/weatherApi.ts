@@ -1,3 +1,10 @@
+import {
+  SECURITY_LIMITS,
+  assertSafeApiUrl,
+  isValidCoordinates,
+  roundCoordinate,
+  sanitizeSearchQuery,
+} from '../config/security.js';
 import type {
   AirQualityData,
   CityLocation,
@@ -5,7 +12,20 @@ import type {
   HourlyForecastItem,
   WeatherBundle,
 } from '../types/weather.js';
+import {
+  validateAirQualityResponse,
+  validateForecastResponse,
+  validateGeocodingResponse,
+  validateIpWhoIsResponse,
+  validateReverseGeocodeResponse,
+} from '../utils/apiValidation.js';
 import { formatDayName, formatHourLabel } from '../utils/weatherCodes.js';
+import {
+  buildCoordinateCacheKey,
+  citySearchCache,
+  dedupeInFlight,
+  weatherBundleCache,
+} from './weatherCache.js';
 
 export const PRESET_CITIES: CityLocation[] = [
   {
@@ -64,110 +84,96 @@ export const PRESET_CITIES: CityLocation[] = [
   },
 ];
 
-const REQUEST_TIMEOUT_MS = 6500;
-
-async function fetchJsonWithTimeout<T>(url: string): Promise<T> {
-  const controller =
-    typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller
-    ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-    : null;
-
-  try {
-    const response = await fetch(
-      url,
-      controller ? { signal: controller.signal } : undefined,
-    );
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    return (await response.json()) as T;
-  } finally {
-    if (timer) {
-      clearTimeout(timer);
-    }
+class HttpStatusError extends Error {
+  constructor(public readonly status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'HttpStatusError';
   }
 }
 
-interface OpenMeteoForecastResponse {
-  current: {
-    time: string;
-    temperature_2m: number;
-    relative_humidity_2m: number;
-    apparent_temperature: number;
-    is_day: number;
-    precipitation: number;
-    weather_code: number;
-    cloud_cover: number;
-    pressure_msl: number;
-    wind_speed_10m: number;
-    wind_direction_10m: number;
-    wind_gusts_10m: number;
-  };
-  hourly: {
-    time: string[];
-    temperature_2m: number[];
-    apparent_temperature: number[];
-    precipitation_probability: number[];
-    weather_code: number[];
-    wind_speed_10m: number[];
-    uv_index: number[];
-    is_day: number[];
-    visibility: number[];
-  };
-  daily: {
-    time: string[];
-    weather_code: number[];
-    temperature_2m_max: number[];
-    temperature_2m_min: number[];
-    sunrise: string[];
-    sunset: string[];
-    uv_index_max: number[];
-    precipitation_sum: number[];
-    precipitation_probability_max: number[];
-    wind_speed_10m_max: number[];
-  };
+function isAbortError(err: unknown): boolean {
+  return err instanceof Error && err.name === 'AbortError';
 }
 
-interface OpenMeteoAirQualityResponse {
-  current?: {
-    us_aqi?: number;
-    pm2_5?: number;
-    pm10?: number;
-    ozone?: number;
-    nitrogen_dioxide?: number;
-  };
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
-interface OpenMeteoGeocodingResponse {
-  results?: Array<{
-    id: number;
-    name: string;
-    country: string;
-    admin1?: string;
-    latitude: number;
-    longitude: number;
-    timezone?: string;
-  }>;
+export interface FetchJsonOptions {
+  signal?: AbortSignal;
+  retries?: number;
 }
 
-interface IpWhoIsResponse {
-  success?: boolean;
-  city?: string;
-  region?: string;
-  country?: string;
-  latitude?: number;
-  longitude?: number;
-  timezone?: {
-    id?: string;
-  };
-}
+export async function fetchJsonWithTimeout(
+  url: string,
+  options: FetchJsonOptions = {},
+): Promise<unknown> {
+  const safeUrl = assertSafeApiUrl(url).toString();
+  const maxRetries = options.retries ?? 0;
+  let attempt = 0;
 
-interface ReverseGeocodeResponse {
-  city?: string;
-  locality?: string;
-  principalSubdivision?: string;
-  countryName?: string;
+  while (true) {
+    if (options.signal?.aborted) {
+      throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    }
+
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const onExternalAbort = () => controller?.abort();
+    options.signal?.addEventListener('abort', onExternalAbort, { once: true });
+
+    const timer = controller
+      ? setTimeout(() => controller.abort(), SECURITY_LIMITS.requestTimeoutMs)
+      : null;
+
+    try {
+      const response = await fetch(safeUrl, {
+        ...(controller ? { signal: controller.signal } : {}),
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) {
+        throw new HttpStatusError(response.status);
+      }
+      return await response.json();
+    } catch (err) {
+      const isClientHttpError =
+        err instanceof HttpStatusError && err.status >= 400 && err.status < 500;
+      const shouldRetry =
+        attempt < maxRetries &&
+        !isClientHttpError &&
+        !options.signal?.aborted &&
+        !isAbortError(err);
+
+      if (!shouldRetry) {
+        throw err;
+      }
+
+      attempt += 1;
+      await delay(
+        SECURITY_LIMITS.retryBaseDelayMs * attempt,
+        options.signal,
+      );
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      options.signal?.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 function getBrowserPosition(): Promise<{ latitude: number; longitude: number }> {
@@ -196,15 +202,24 @@ function getBrowserPosition(): Promise<{ latitude: number; longitude: number }> 
 
 export async function detectCurrentLocation(): Promise<CityLocation | null> {
   try {
-    const coords = await getBrowserPosition();
+    const rawCoords = await getBrowserPosition();
+    if (!isValidCoordinates(rawCoords.latitude, rawCoords.longitude)) {
+      throw new Error('Invalid GPS coordinates');
+    }
+
+    // Round coordinates (~1.1 km) to protect exact user location privacy
+    const latitude = roundCoordinate(rawCoords.latitude);
+    const longitude = roundCoordinate(rawCoords.longitude);
+
     let name = 'Current Location';
     let country = 'Local GPS';
     let admin1: string | undefined;
 
     try {
-      const geo = await fetchJsonWithTimeout<ReverseGeocodeResponse>(
-        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`,
+      const rawGeo = await fetchJsonWithTimeout(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
       );
+      const geo = validateReverseGeocodeResponse(rawGeo);
       name = geo.city || geo.locality || name;
       country = geo.countryName || country;
       admin1 = geo.principalSubdivision;
@@ -213,31 +228,28 @@ export async function detectCurrentLocation(): Promise<CityLocation | null> {
     }
 
     return {
-      id: `gps-${coords.latitude.toFixed(2)}-${coords.longitude.toFixed(2)}`,
+      id: `gps-${latitude.toFixed(2)}-${longitude.toFixed(2)}`,
       name,
       country,
       admin1,
-      latitude: coords.latitude,
-      longitude: coords.longitude,
+      latitude,
+      longitude,
     };
   } catch {
     try {
-      const ipData = await fetchJsonWithTimeout<IpWhoIsResponse>(
-        'https://ipwho.is/',
-      );
-      if (
-        ipData.success &&
-        typeof ipData.latitude === 'number' &&
-        typeof ipData.longitude === 'number'
-      ) {
+      const rawIp = await fetchJsonWithTimeout('https://ipwho.is/');
+      const ipData = validateIpWhoIsResponse(rawIp);
+      if (ipData) {
+        const latitude = roundCoordinate(ipData.latitude);
+        const longitude = roundCoordinate(ipData.longitude);
         return {
-          id: `ip-${ipData.latitude.toFixed(2)}-${ipData.longitude.toFixed(2)}`,
+          id: `ip-${latitude.toFixed(2)}-${longitude.toFixed(2)}`,
           name: ipData.city || 'My Location',
           country: ipData.country || 'Detected',
           admin1: ipData.region,
-          latitude: ipData.latitude,
-          longitude: ipData.longitude,
-          timezone: ipData.timezone?.id,
+          latitude,
+          longitude,
+          timezone: ipData.timezone,
         };
       }
     } catch {
@@ -247,136 +259,210 @@ export async function detectCurrentLocation(): Promise<CityLocation | null> {
   }
 }
 
-export async function searchCities(query: string): Promise<CityLocation[]> {
-  const trimmed = query.trim();
-  if (!trimmed) {
+export async function searchCities(
+  query: string,
+  options?: { signal?: AbortSignal },
+): Promise<CityLocation[]> {
+  const sanitized = sanitizeSearchQuery(query);
+  if (sanitized.length < SECURITY_LIMITS.minSearchQueryLength) {
     return PRESET_CITIES;
+  }
+
+  const normalizedKey = sanitized.toLowerCase();
+  const cached = citySearchCache.get(normalizedKey);
+  if (cached?.isFresh) {
+    return cached.value;
   }
 
   const localMatches = PRESET_CITIES.filter(
     (c) =>
-      c.name.toLowerCase().includes(trimmed.toLowerCase()) ||
-      c.country.toLowerCase().includes(trimmed.toLowerCase()),
+      c.name.toLowerCase().includes(normalizedKey) ||
+      c.country.toLowerCase().includes(normalizedKey),
   );
 
   try {
-    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-      trimmed,
-    )}&count=6&language=en&format=json`;
-    const data = await fetchJsonWithTimeout<OpenMeteoGeocodingResponse>(url);
-    const results = (data.results ?? []).map((item) => ({
-      id: `${item.id}-${item.latitude.toFixed(2)}`,
-      name: item.name,
-      country: item.country,
-      admin1: item.admin1,
-      latitude: item.latitude,
-      longitude: item.longitude,
-      timezone: item.timezone,
-    }));
-    return results.length > 0 ? results : localMatches;
-  } catch {
+    const results = await dedupeInFlight(`search:${normalizedKey}`, async () => {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+        sanitized,
+      )}&count=6&language=en&format=json`;
+      const rawData = await fetchJsonWithTimeout(url, {
+        signal: options?.signal,
+      });
+      const validated = validateGeocodingResponse(rawData);
+      return validated.map((item) => ({
+        id: `${item.id}-${roundCoordinate(item.latitude).toFixed(2)}`,
+        name: item.name,
+        country: item.country,
+        admin1: item.admin1,
+        latitude: roundCoordinate(item.latitude),
+        longitude: roundCoordinate(item.longitude),
+        timezone: item.timezone,
+      }));
+    });
+
+    const resolved = results.length > 0 ? results : localMatches;
+    citySearchCache.set(normalizedKey, resolved);
+    return resolved;
+  } catch (err) {
+    if (isAbortError(err)) {
+      throw err;
+    }
     return localMatches;
   }
 }
 
+export interface FetchWeatherOptions {
+  signal?: AbortSignal;
+  forceRefresh?: boolean;
+}
+
 export async function fetchWeatherBundle(
   location: CityLocation,
+  options: FetchWeatherOptions = {},
 ): Promise<WeatherBundle> {
+  if (!isValidCoordinates(location.latitude, location.longitude)) {
+    return buildFallbackBundle(location);
+  }
+
+  const latitude = roundCoordinate(location.latitude);
+  const longitude = roundCoordinate(location.longitude);
+  const cacheKey = buildCoordinateCacheKey(latitude, longitude);
+
+  const cached = weatherBundleCache.get(cacheKey);
+  if (!options.forceRefresh && cached?.isFresh) {
+    return {
+      ...cached.value,
+      location,
+    };
+  }
+
   const forecastUrl =
-    `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}` +
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
     `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
     `&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,uv_index,is_day,visibility` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max` +
     `&timezone=auto&forecast_days=7`;
 
   const aqiUrl =
-    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${location.latitude}&longitude=${location.longitude}` +
+    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}` +
     `&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`;
 
   try {
-    const [forecast, aqiRes] = await Promise.all([
-      fetchJsonWithTimeout<OpenMeteoForecastResponse>(forecastUrl),
-      fetchJsonWithTimeout<OpenMeteoAirQualityResponse>(aqiUrl).catch(
-        () => ({ current: undefined }) as OpenMeteoAirQualityResponse,
-      ),
-    ]);
+    const bundle = await dedupeInFlight(`weather:${cacheKey}`, async () => {
+      const [rawForecast, rawAqi] = await Promise.all([
+        fetchJsonWithTimeout(forecastUrl, {
+          signal: options.signal,
+          retries: SECURITY_LIMITS.maxRetries,
+        }),
+        fetchJsonWithTimeout(aqiUrl, {
+          signal: options.signal,
+        }).catch(() => ({})),
+      ]);
 
-    const currentHourPrefix = forecast.current.time.slice(0, 13);
-    const startIdx = Math.max(
-      0,
-      forecast.hourly.time.findIndex((t) => t.startsWith(currentHourPrefix)),
-    );
+      const forecast = validateForecastResponse(rawForecast);
+      const aqiRes = validateAirQualityResponse(rawAqi);
 
-    const hourly: HourlyForecastItem[] = forecast.hourly.time
-      .slice(startIdx, startIdx + 24)
-      .map((time, idx) => {
-        const i = startIdx + idx;
-        return {
-          time,
-          label: formatHourLabel(time, idx),
-          temperature: forecast.hourly.temperature_2m[i] ?? forecast.current.temperature_2m,
-          apparentTemperature:
-            forecast.hourly.apparent_temperature[i] ??
-            forecast.current.apparent_temperature,
-          precipitationProbability:
-            forecast.hourly.precipitation_probability[i] ?? 0,
-          weatherCode:
-            forecast.hourly.weather_code[i] ?? forecast.current.weather_code,
-          windSpeed:
-            forecast.hourly.wind_speed_10m[i] ?? forecast.current.wind_speed_10m,
-          uvIndex: forecast.hourly.uv_index[i] ?? 0,
-          isDay: (forecast.hourly.is_day[i] ?? forecast.current.is_day) === 1,
-        };
-      });
+      const currentHourPrefix = forecast.current.time.slice(0, 13);
+      const startIdx = Math.max(
+        0,
+        forecast.hourly.time.findIndex((t) => t.startsWith(currentHourPrefix)),
+      );
 
-    const daily: DailyForecastItem[] = forecast.daily.time.map((date, idx) => ({
-      date,
-      dayName: formatDayName(date, idx),
-      weatherCode: forecast.daily.weather_code[idx] ?? 0,
-      tempMax: forecast.daily.temperature_2m_max[idx] ?? 20,
-      tempMin: forecast.daily.temperature_2m_min[idx] ?? 12,
-      sunrise: forecast.daily.sunrise[idx] ?? `${date}T06:30`,
-      sunset: forecast.daily.sunset[idx] ?? `${date}T18:30`,
-      uvIndexMax: forecast.daily.uv_index_max[idx] ?? 5,
-      precipitationSum: forecast.daily.precipitation_sum[idx] ?? 0,
-      precipitationProbabilityMax:
-        forecast.daily.precipitation_probability_max[idx] ?? 0,
-      windSpeedMax: forecast.daily.wind_speed_10m_max[idx] ?? 15,
-    }));
+      const hourly: HourlyForecastItem[] = forecast.hourly.time
+        .slice(startIdx, startIdx + 24)
+        .map((time, idx) => {
+          const i = startIdx + idx;
+          return {
+            time,
+            label: formatHourLabel(time, idx),
+            temperature:
+              forecast.hourly.temperature_2m[i] ??
+              forecast.current.temperature_2m,
+            apparentTemperature:
+              forecast.hourly.apparent_temperature[i] ??
+              forecast.current.apparent_temperature,
+            precipitationProbability:
+              forecast.hourly.precipitation_probability[i] ?? 0,
+            weatherCode:
+              forecast.hourly.weather_code[i] ?? forecast.current.weather_code,
+            windSpeed:
+              forecast.hourly.wind_speed_10m[i] ??
+              forecast.current.wind_speed_10m,
+            uvIndex: forecast.hourly.uv_index[i] ?? 0,
+            isDay:
+              (forecast.hourly.is_day[i] ?? forecast.current.is_day) === 1,
+          };
+        });
 
-    const airQuality: AirQualityData = {
-      usAqi: Math.round(aqiRes.current?.us_aqi ?? 34),
-      pm25: Number((aqiRes.current?.pm2_5 ?? 8.4).toFixed(1)),
-      pm10: Number((aqiRes.current?.pm10 ?? 16.2).toFixed(1)),
-      ozone: Math.round(aqiRes.current?.ozone ?? 42),
-      no2: Math.round(aqiRes.current?.nitrogen_dioxide ?? 14),
-    };
+      const daily: DailyForecastItem[] = forecast.daily.time.map(
+        (date, idx) => ({
+          date,
+          dayName: formatDayName(date, idx),
+          weatherCode: forecast.daily.weather_code[idx] ?? 0,
+          tempMax: forecast.daily.temperature_2m_max[idx] ?? 20,
+          tempMin: forecast.daily.temperature_2m_min[idx] ?? 12,
+          sunrise: forecast.daily.sunrise[idx] ?? `${date}T06:30`,
+          sunset: forecast.daily.sunset[idx] ?? `${date}T18:30`,
+          uvIndexMax: forecast.daily.uv_index_max[idx] ?? 5,
+          precipitationSum: forecast.daily.precipitation_sum[idx] ?? 0,
+          precipitationProbabilityMax:
+            forecast.daily.precipitation_probability_max[idx] ?? 0,
+          windSpeedMax: forecast.daily.wind_speed_10m_max[idx] ?? 15,
+        }),
+      );
+
+      const airQuality: AirQualityData = {
+        usAqi: Math.round(aqiRes.current?.us_aqi ?? 34),
+        pm25: Number((aqiRes.current?.pm2_5 ?? 8.4).toFixed(1)),
+        pm10: Number((aqiRes.current?.pm10 ?? 16.2).toFixed(1)),
+        ozone: Math.round(aqiRes.current?.ozone ?? 42),
+        no2: Math.round(aqiRes.current?.nitrogen_dioxide ?? 14),
+      };
+
+      const nextBundle: WeatherBundle = {
+        location,
+        current: {
+          temperature: forecast.current.temperature_2m,
+          apparentTemperature: forecast.current.apparent_temperature,
+          humidity: forecast.current.relative_humidity_2m,
+          isDay: forecast.current.is_day === 1,
+          precipitation: forecast.current.precipitation,
+          weatherCode: forecast.current.weather_code,
+          cloudCover: forecast.current.cloud_cover,
+          pressureMsl: forecast.current.pressure_msl,
+          windSpeed: forecast.current.wind_speed_10m,
+          windDirection: forecast.current.wind_direction_10m,
+          windGusts: forecast.current.wind_gusts_10m,
+          uvIndex: hourly[0]?.uvIndex ?? 4,
+          visibilityMeters: forecast.hourly.visibility[startIdx] ?? 16000,
+          time: forecast.current.time,
+        },
+        hourly,
+        daily,
+        airQuality,
+        source: 'live',
+        fetchedAt: new Date().toISOString(),
+      };
+
+      weatherBundleCache.set(cacheKey, nextBundle);
+      return nextBundle;
+    });
 
     return {
+      ...bundle,
       location,
-      current: {
-        temperature: forecast.current.temperature_2m,
-        apparentTemperature: forecast.current.apparent_temperature,
-        humidity: forecast.current.relative_humidity_2m,
-        isDay: forecast.current.is_day === 1,
-        precipitation: forecast.current.precipitation,
-        weatherCode: forecast.current.weather_code,
-        cloudCover: forecast.current.cloud_cover,
-        pressureMsl: forecast.current.pressure_msl,
-        windSpeed: forecast.current.wind_speed_10m,
-        windDirection: forecast.current.wind_direction_10m,
-        windGusts: forecast.current.wind_gusts_10m,
-        uvIndex: hourly[0]?.uvIndex ?? 4,
-        visibilityMeters: forecast.hourly.visibility[startIdx] ?? 16000,
-        time: forecast.current.time,
-      },
-      hourly,
-      daily,
-      airQuality,
-      source: 'live',
-      fetchedAt: new Date().toISOString(),
     };
-  } catch {
+  } catch (err) {
+    if (isAbortError(err) && options.signal?.aborted) {
+      throw err;
+    }
+    // Serve stale live cache if available before falling back to synthetic demo
+    if (cached) {
+      return {
+        ...cached.value,
+        location,
+      };
+    }
     return buildFallbackBundle(location);
   }
 }
