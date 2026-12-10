@@ -1,5 +1,5 @@
 import type { ReactNode } from '@lynx-js/react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from '../router/LynxRouter.js';
 
 import type {
   CityLocation,
