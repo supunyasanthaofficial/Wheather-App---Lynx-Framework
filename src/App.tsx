@@ -95,13 +95,11 @@ function AppRoutes({ splashDurationMs }: { splashDurationMs: number }) {
             <HeroCard3D
               current={weather.bundle.current}
               today={weather.today}
-              now={weather.now}
               timezone={weather.bundle.location.timezone}
               tempUnit={weather.tempUnit}
               windUnit={weather.windUnit}
             />
             <WorldClock3D
-              now={weather.now}
               activeCity={weather.activeCity}
               cities={weather.savedCities}
               onSelectCity={weather.handleSelectCity}
@@ -149,7 +147,6 @@ function AppRoutes({ splashDurationMs }: { splashDurationMs: number }) {
         path="/clock"
         element={withShell(
           <WorldClock3D
-            now={weather.now}
             activeCity={weather.activeCity}
             cities={weather.savedCities}
             onSelectCity={weather.handleSelectCity}
