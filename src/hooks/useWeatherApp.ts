@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from '@lynx-js/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from '@lynx-js/react';
 
+import { SECURITY_LIMITS } from '../config/security.js';
 import {
   PRESET_CITIES,
   buildFallbackBundle,
@@ -30,24 +31,47 @@ export function useWeatherApp() {
   const [advisoryDismissed, setAdvisoryDismissed] = useState<boolean>(false);
   const [tempUnit, setTempUnit] = useState<TempUnit>('C');
   const [windUnit, setWindUnit] = useState<WindUnit>('kmh');
-  const [now, setNow] = useState<Date>(() => new Date());
+
+  const weatherAbortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef<number>(0);
+
+  const loadCityWeather = useCallback(
+    async (city: CityLocation, forceRefresh = false) => {
+      weatherAbortRef.current?.abort();
+      const controller =
+        typeof AbortController !== 'undefined' ? new AbortController() : null;
+      weatherAbortRef.current = controller;
+
+      const seq = ++requestSeqRef.current;
+      setLoading(true);
+      try {
+        const next = await fetchWeatherBundle(city, {
+          signal: controller?.signal,
+          forceRefresh,
+        });
+        if (seq === requestSeqRef.current && !controller?.signal.aborted) {
+          setBundle(next);
+          setAdvisoryDismissed(false);
+        }
+      } catch (err) {
+        if (!(err instanceof Error && err.name === 'AbortError')) {
+          if (seq === requestSeqRef.current) {
+            setBundle(buildFallbackBundle(city));
+          }
+        }
+      } finally {
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    const ticker = setInterval(() => {
-      setNow(new Date());
-    }, 1000);
-    return () => clearInterval(ticker);
-  }, []);
-
-  const loadCityWeather = useCallback(async (city: CityLocation) => {
-    setLoading(true);
-    try {
-      const next = await fetchWeatherBundle(city);
-      setBundle(next);
-      setAdvisoryDismissed(false);
-    } finally {
-      setLoading(false);
-    }
+    return () => {
+      weatherAbortRef.current?.abort();
+    };
   }, []);
 
   const handleDetectLocation = useCallback(async () => {
@@ -57,7 +81,9 @@ export function useWeatherApp() {
       if (detected) {
         setActiveCity(detected);
         setSavedCities((prev) =>
-          prev.some((c) => c.id === detected.id) ? prev : [detected, ...prev],
+          prev.some((c) => c.id === detected.id)
+            ? prev
+            : [detected, ...prev].slice(0, SECURITY_LIMITS.maxSavedCities),
         );
       }
     } finally {
@@ -70,7 +96,7 @@ export function useWeatherApp() {
   }, [handleDetectLocation]);
 
   useEffect(() => {
-    void loadCityWeather(activeCity);
+    void loadCityWeather(activeCity, false);
   }, [activeCity, loadCityWeather]);
 
   const handleSelectCity = useCallback((city: CityLocation) => {
@@ -83,7 +109,7 @@ export function useWeatherApp() {
       if (exists) {
         return prev.length > 1 ? prev.filter((c) => c.id !== city.id) : prev;
       }
-      return [city, ...prev];
+      return [city, ...prev].slice(0, SECURITY_LIMITS.maxSavedCities);
     });
   }, []);
 
@@ -96,18 +122,21 @@ export function useWeatherApp() {
   }, []);
 
   const refreshWeather = useCallback(() => {
-    void loadCityWeather(activeCity);
+    void loadCityWeather(activeCity, true);
   }, [activeCity, loadCityWeather]);
 
   const dismissAdvisory = useCallback(() => {
     setAdvisoryDismissed(true);
   }, []);
 
-  const theme = getWeatherTheme(
-    bundle.current.weatherCode,
-    bundle.current.isDay,
+  const theme = useMemo(
+    () => getWeatherTheme(bundle.current.weatherCode, bundle.current.isDay),
+    [bundle.current.weatherCode, bundle.current.isDay],
   );
-  const advisory = buildWeatherAdvisory(bundle.current, bundle.airQuality);
+  const advisory = useMemo(
+    () => buildWeatherAdvisory(bundle.current, bundle.airQuality),
+    [bundle.current, bundle.airQuality],
+  );
   const today = bundle.daily[0];
 
   const splashStatusText = locating
@@ -125,7 +154,6 @@ export function useWeatherApp() {
     advisoryDismissed,
     tempUnit,
     windUnit,
-    now,
     theme,
     advisory,
     today,
