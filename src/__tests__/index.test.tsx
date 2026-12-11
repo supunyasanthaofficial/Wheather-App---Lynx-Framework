@@ -3,6 +3,7 @@ import { fireEvent, render } from '@lynx-js/react/testing-library';
 import { afterEach, beforeEach, expect, test } from '@rstest/core';
 
 import { App } from '../App.js';
+import { clearPreferences } from '../services/preferencesStorage.js';
 import {
   buildWeatherAdvisory,
   formatTemp,
@@ -16,6 +17,7 @@ import {
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
+  clearPreferences();
   globalThis.fetch = (() =>
     Promise.reject(new Error('Network disabled in unit test'))) as typeof fetch;
 });
