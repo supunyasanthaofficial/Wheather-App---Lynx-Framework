@@ -1,0 +1,448 @@
+﻿/* 3D Hero Stage & Card */
+.HeroStage {
+  perspective: 900px;
+  margin-bottom: 20px;
+}
+
+.HeroCard3D {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 26px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 55%,
+    rgba(15, 23, 42, 0.28) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0px 22px 40px rgba(0, 0, 0, 0.42),
+    0px 2px 0px rgba(255, 255, 255, 0.42) inset,
+    0px -4px 12px rgba(0, 0, 0, 0.22) inset;
+  transition: transform 0.35s ease;
+}
+
+.HeroCard3D-gloss {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.HeroCard3D-topRow {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.HeroCard3D-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.HeroCard3D-badgeText {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.HeroCard3D-tiltChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.HeroCard3D-tiltText {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.HeroCard3D-main {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.HeroCard3D-tempBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 1;
+}
+
+.HeroCard3D-temp {
+  font-size: 62px;
+  font-weight: 800;
+  line-height: 66px;
+}
+
+.HeroCard3D-condition {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.HeroCard3D-feels {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.HeroCard3D-footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.HeroCard3D-statPill {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 8px 10px;
+  margin-right: 6px;
+  border-radius: 14px;
+  background-color: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.HeroCard3D-statLabel {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.7px;
+}
+
+.HeroCard3D-statValue {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Sculpted 3D Weather Scene */
+.Scene3D {
+  position: relative;
+  width: 126px;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.Scene3D-ring {
+  position: absolute;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transform: perspective(400px) rotateX(62deg);
+  top: 18px;
+}
+
+.Scene3D-sunWrap {
+  position: absolute;
+  top: 10px;
+  left: 20px;
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: Float3D 4s ease-in-out infinite;
+}
+
+.Scene3D-sunHalo {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(253, 224, 71, 0.65) 0%,
+    rgba(251, 146, 60, 0) 72%
+  );
+}
+
+.Scene3D-sunOrb {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fef08a 0%, #f59e0b 65%, #ea580c 100%);
+  box-shadow:
+    0px 10px 24px rgba(245, 158, 11, 0.6),
+    0px -4px 10px rgba(194, 65, 12, 0.5) inset;
+}
+
+.Scene3D-moonWrap {
+  position: absolute;
+  top: 10px;
+  left: 22px;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: Float3D 5s ease-in-out infinite;
+}
+
+.Scene3D-moonHalo {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(191, 219, 254, 0.45) 0%,
+    rgba(147, 197, 253, 0) 72%
+  );
+}
+
+.Scene3D-moonOrb {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f8fafc 0%, #cbd5e1 65%, #64748b 100%);
+  box-shadow:
+    0px 8px 20px rgba(148, 163, 184, 0.45),
+    0px -4px 8px rgba(51, 65, 85, 0.5) inset;
+}
+
+.Scene3D-moonCrater {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(100, 116, 139, 0.35);
+}
+
+.Scene3D-moonCrater--1 {
+  width: 10px;
+  height: 10px;
+  top: 14px;
+  left: 12px;
+}
+
+.Scene3D-moonCrater--2 {
+  width: 7px;
+  height: 7px;
+  bottom: 12px;
+  right: 11px;
+}
+
+.Scene3D-orbHighlight {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  width: 18px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.65);
+  transform: rotate(-25deg);
+}
+
+.Scene3D-cloud {
+  position: absolute;
+  bottom: 24px;
+  left: 12px;
+  width: 98px;
+  height: 46px;
+  animation: CloudDrift 4.5s ease-in-out infinite;
+}
+
+.Scene3D-cloudBase {
+  position: absolute;
+  bottom: 0;
+  left: 4px;
+  width: 90px;
+  height: 30px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+  box-shadow:
+    0px 10px 18px rgba(0, 0, 0, 0.35),
+    0px -4px 8px rgba(148, 163, 184, 0.55) inset;
+}
+
+.Scene3D-cloudPuff {
+  position: absolute;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffffff 0%, #e2e8f0 100%);
+}
+
+.Scene3D-cloudPuff--left {
+  width: 34px;
+  height: 34px;
+  bottom: 10px;
+  left: 10px;
+}
+
+.Scene3D-cloudPuff--center {
+  width: 46px;
+  height: 46px;
+  bottom: 14px;
+  left: 26px;
+}
+
+.Scene3D-cloudPuff--right {
+  width: 32px;
+  height: 32px;
+  bottom: 8px;
+  right: 8px;
+}
+
+.Scene3D-cloud--dark .Scene3D-cloudBase,
+.Scene3D-cloud--dark .Scene3D-cloudPuff {
+  background: linear-gradient(180deg, #94a3b8 0%, #475569 100%);
+}
+
+.Scene3D-particles {
+  position: absolute;
+  bottom: 4px;
+  left: 20px;
+  width: 84px;
+  height: 24px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+
+.Scene3D-drop {
+  width: 4px;
+  height: 12px;
+  border-radius: 4px;
+  background-color: #38bdf8;
+  transform: rotate(15deg);
+  animation: RainFall 1.1s linear infinite;
+}
+
+.Scene3D-drop--2 {
+  animation-delay: 0.25s;
+}
+.Scene3D-drop--3 {
+  animation-delay: 0.5s;
+}
+.Scene3D-drop--4 {
+  animation-delay: 0.75s;
+}
+
+.Scene3D-flake {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #f8fafc;
+  box-shadow: 0px 0px 6px rgba(255, 255, 255, 0.85);
+  animation: RainFall 1.8s linear infinite;
+}
+
+.Scene3D-flake--2 {
+  animation-delay: 0.4s;
+}
+.Scene3D-flake--3 {
+  animation-delay: 0.8s;
+}
+.Scene3D-flake--4 {
+  animation-delay: 1.2s;
+}
+
+.Scene3D-bolt {
+  position: absolute;
+  bottom: 2px;
+  left: 56px;
+  width: 10px;
+  height: 22px;
+  background-color: #fde047;
+  transform: skewX(-22deg);
+  box-shadow: 0px 0px 14px #facc15;
+  animation: BoltFlash 2.2s ease-in-out infinite;
+}
+
+.Scene3D-fogWrap {
+  position: absolute;
+  bottom: 6px;
+  left: 16px;
+  width: 92px;
+}
+
+.Scene3D-fogBar {
+  height: 5px;
+  border-radius: 4px;
+  background-color: rgba(226, 232, 240, 0.65);
+  margin-top: 5px;
+}
+
+.Scene3D-fogBar--1 {
+  width: 84px;
+}
+
+.Scene3D-fogBar--2 {
+  width: 64px;
+  margin-left: 12px;
+}
+
+@keyframes Float3D {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes CloudDrift {
+  0% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  100% {
+    transform: translateX(0px);
+  }
+}
+
+@keyframes RainFall {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+@keyframes BoltFlash {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+  }
+  75%,
+  85% {
+    opacity: 1;
+  }
+}
+

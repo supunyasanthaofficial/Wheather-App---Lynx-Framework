@@ -1,0 +1,252 @@
+﻿/* 3D Telemetry Bento Grid */
+.BentoRow {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.MetricCard3D {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0px 12px 24px rgba(0, 0, 0, 0.28),
+    0px 1px 0px rgba(255, 255, 255, 0.28) inset;
+}
+
+.MetricCard3D--wide {
+  margin-bottom: 10px;
+}
+
+.BentoCard {
+  width: 48.5%;
+}
+
+.MetricCard3D-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.MetricCard3D-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+}
+
+.MetricCard3D-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.MetricCard3D-chipText {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.MetricCard3D-aqiRow {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.MetricCard3D-bigValue {
+  font-size: 32px;
+  font-weight: 800;
+  margin-right: 10px;
+}
+
+.MetricCard3D-advice {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.MetricCard3D-value {
+  font-size: 28px;
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+.MetricCard3D-sub {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 2px;
+  margin-bottom: 6px;
+}
+
+.MetricCard3D-note {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.Gauge3D-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.Gauge3D-fill {
+  height: 7px;
+  border-radius: 999px;
+}
+
+.AqiSubgrid {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.AqiSubgrid-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.AqiSubgrid-k {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.AqiSubgrid-v {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* 3D Wind Compass */
+.Compass3D {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+.Compass3D-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background-color: rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3) inset;
+}
+
+.Compass3D-n {
+  position: absolute;
+  top: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.Compass3D-needle {
+  width: 3px;
+  height: 40px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #38bdf8 0%, #f8fafc 50%, #475569 100%);
+}
+
+.Compass3D-center {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #f8fafc;
+}
+
+/* Solar Arc */
+.SolarArc3D {
+  position: relative;
+  height: 54px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin: 6px 0;
+}
+
+.SolarArc3D-curve {
+  width: 180px;
+  height: 90px;
+  border-radius: 90px 90px 0 0;
+  border: 2px dashed rgba(253, 224, 71, 0.45);
+  border-bottom: 0;
+}
+
+.SolarArc3D-orb {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  top: 8px;
+}
+
+.SolarArc3D-orb--day {
+  background-color: #fde047;
+  box-shadow: 0px 0px 14px #facc15;
+}
+
+.SolarArc3D-orb--night {
+  background-color: #cbd5e1;
+  box-shadow: 0px 0px 12px #94a3b8;
+}
+
+.SolarTimesRow {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.SolarTimes-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.SolarTimes-label {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.SolarTimes-val {
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Footer */
+.FooterSpace {
+  display: flex;
+  align-items: center;
+  padding: 10px 0 24px 0;
+}
+
+.FooterNote {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+

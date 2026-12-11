@@ -1,0 +1,266 @@
+﻿:root {
+  background-color: #070b18;
+  --text-primary: #f8fafc;
+  --text-secondary: rgba(241, 245, 249, 0.72);
+  --text-muted: rgba(203, 213, 225, 0.56);
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-bg-strong: rgba(255, 255, 255, 0.16);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --accent: #38bdf8;
+}
+
+text {
+  color: var(--text-primary);
+}
+
+.WeatherRoot {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0b1635 0%, #112a5c 48%, #091229 100%);
+}
+
+/* Dynamic Atmospheric Themes */
+.Theme--clear-day {
+  background: linear-gradient(160deg, #0c4a8a 0%, #1d75c9 45%, #3b9ae8 100%);
+}
+
+.Theme--clear-night {
+  background: linear-gradient(160deg, #060919 0%, #101b3d 52%, #1b1745 100%);
+}
+
+.Theme--cloudy {
+  background: linear-gradient(160deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+}
+
+.Theme--rain {
+  background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 55%, #0c1f38 100%);
+}
+
+.Theme--storm {
+  background: linear-gradient(160deg, #0b0d1e 0%, #241942 50%, #111827 100%);
+}
+
+.Theme--snow {
+  background: linear-gradient(160deg, #1e3a5f 0%, #4b6d8f 52%, #2a4365 100%);
+}
+
+.Theme--fog {
+  background: linear-gradient(160deg, #27303f 0%, #4b5563 52%, #1f2937 100%);
+}
+
+.AtmosphereGlow {
+  position: fixed;
+  border-radius: 50%;
+}
+
+.AtmosphereGlow--top {
+  width: 90vw;
+  height: 90vw;
+  top: -25vw;
+  right: -20vw;
+  background: radial-gradient(
+    circle,
+    rgba(125, 211, 252, 0.35) 0%,
+    rgba(56, 189, 248, 0.08) 55%,
+    rgba(56, 189, 248, 0) 75%
+  );
+}
+
+.AtmosphereGlow--bottom {
+  width: 85vw;
+  height: 85vw;
+  bottom: -25vw;
+  left: -25vw;
+  background: radial-gradient(
+    circle,
+    rgba(167, 139, 250, 0.28) 0%,
+    rgba(99, 102, 241, 0.06) 55%,
+    rgba(99, 102, 241, 0) 75%
+  );
+}
+
+.MainScroll {
+  width: 100%;
+  height: 100%;
+}
+
+.Container {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px 36px 16px;
+}
+
+/* Header */
+.HeaderBar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.LocationPill3D {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background-color: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0px 8px 18px rgba(0, 0, 0, 0.28),
+    0px 1px 0px rgba(255, 255, 255, 0.3) inset;
+}
+
+.LocationPill3D-pin {
+  font-size: 16px;
+  margin-right: 8px;
+  color: #7dd3fc;
+}
+
+.LocationPill3D-textWrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.LocationPill3D-city {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.LocationPill3D-country {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.LocationPill3D-chevron {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.HeaderControls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.UnitBtn3D {
+  margin-left: 6px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background-color: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0px 6px 14px rgba(0, 0, 0, 0.25),
+    0px 1px 0px rgba(255, 255, 255, 0.28) inset;
+}
+
+.UnitBtn3D-text {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Quick Cities + Source Badge */
+.QuickRow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.QuickCitiesScroll {
+  flex: 1;
+  height: 36px;
+  margin-right: 8px;
+}
+
+.QuickCitiesTrack {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.CityChip3D {
+  margin-right: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.CityChip3D--active {
+  background-color: rgba(56, 189, 248, 0.28);
+  border-color: rgba(125, 211, 252, 0.75);
+  box-shadow: 0px 4px 12px rgba(56, 189, 248, 0.35);
+}
+
+.CityChip3D--add {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.CityChip3D-text {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.SourceBadge {
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.SourceBadge--live {
+  background-color: rgba(16, 185, 129, 0.25);
+  border-color: rgba(52, 211, 153, 0.65);
+}
+
+.SourceBadge--demo {
+  background-color: rgba(245, 158, 11, 0.25);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.SourceBadge-text {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+/* Advisory Banner */
+.Advisory3D {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0px 10px 22px rgba(0, 0, 0, 0.28);
+}
+
+.Advisory3D--alert {
+  background-color: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.7);
+}
+
+.Advisory3D--warning {
+  background-color: rgba(245, 158, 11, 0.26);
+  border-color: rgba(251, 191, 36, 0.7);
+}
+
+.Advisory3D--info {
+  background-color: rgba(56, 189, 248, 0.24);
+  border-color: rgba(125, 211, 252, 0.7);
+}
+
+.Advisory3D-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.Advisory3D-msg {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
