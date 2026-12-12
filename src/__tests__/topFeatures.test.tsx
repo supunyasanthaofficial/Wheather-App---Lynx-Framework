@@ -9,22 +9,25 @@ import {
   savePreferences,
 } from '../services/preferencesStorage.js';
 import { PRESET_CITIES } from '../services/weatherApi.js';
+import { clearWeatherCaches } from '../services/weatherCache.js';
 import {
   buildLifestyleInsights,
   getMoonPhaseInfo,
   getSolarPhotographyInfo,
 } from '../utils/weatherInsights.js';
+import { createOpenMeteoMockFetch } from './testHelpers.js';
 
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
   clearPreferences();
-  globalThis.fetch = (() =>
-    Promise.reject(new Error('Network disabled in unit test'))) as typeof fetch;
+  clearWeatherCaches();
+  globalThis.fetch = createOpenMeteoMockFetch();
 });
 
 afterEach(() => {
   clearPreferences();
+  clearWeatherCaches();
   globalThis.fetch = originalFetch;
 });
 
@@ -170,4 +173,22 @@ test('computes moon phase, golden hour windows, and lifestyle insights accuratel
   expect(
     stormyInsights.indices.find((i) => i.id === 'stargazing')?.status,
   ).toBe('Poor');
+});
+
+test('shows strict live error and retry UI instead of mock data when offline', async () => {
+  globalThis.fetch = (() =>
+    Promise.reject(new Error('Network offline'))) as typeof fetch;
+
+  const { findByText, queryByText } = render(<App splashDurationMs={0} />);
+
+  expect(await findByText('Live Weather Unavailable')).toBeInTheDocument();
+  expect(await findByText('OFFLINE')).toBeInTheDocument();
+  expect(queryByText('OFFLINE DEMO')).not.toBeInTheDocument();
+
+  // Restore live network and retry
+  globalThis.fetch = createOpenMeteoMockFetch();
+  fireEvent.tap(await findByText('↻ Retry Live Sync'));
+
+  expect(await findByText('LIVE')).toBeInTheDocument();
+  expect(await findByText('LIFESTYLE & OUTFIT')).toBeInTheDocument();
 });
