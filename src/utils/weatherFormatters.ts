@@ -252,3 +252,18 @@ export function buildWeatherAdvisory(
   }
   return null;
 }
+
+export function formatRelativeUpdateTime(
+  isoTimestamp: string,
+  now: Date = new Date(),
+): string {
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return 'Updated recently';
+  const diffSec = Math.max(0, Math.floor((now.getTime() - parsed.getTime()) / 1000));
+  if (diffSec < 45) return 'Updated just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `Updated ${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `Updated ${diffHr}h ago`;
+  return `Updated ${Math.floor(diffHr / 24)}d ago`;
+}
