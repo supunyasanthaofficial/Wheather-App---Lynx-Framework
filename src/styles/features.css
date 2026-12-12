@@ -356,3 +356,65 @@
   font-weight: 800;
   color: #7dd3fc;
 }
+
+
+/* Live State & Error Retry UI */
+.LiveStateCard3D {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+  margin-bottom: 18px;
+}
+
+.LiveStateCard3D-icon {
+  font-size: 34px;
+  margin-bottom: 10px;
+}
+
+.LiveStateCard3D-title {
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.LiveStateCard3D-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.LiveStateCard3D-btn {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: rgba(56, 189, 248, 0.28);
+  border: 1px solid rgba(125, 211, 252, 0.78);
+}
+
+.LiveStateCard3D-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.LiveStateCard3D-btnText {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f0f9ff;
+}
+
+.LiveErrorBar {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background-color: rgba(248, 113, 113, 0.2);
+  border: 1px solid rgba(252, 165, 165, 0.55);
+}
+
+.LiveErrorBar-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fecaca;
+  text-align: center;
+}
