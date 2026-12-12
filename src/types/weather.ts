@@ -88,7 +88,7 @@ export interface WeatherBundle {
   hourly: HourlyForecastItem[];
   daily: DailyForecastItem[];
   airQuality: AirQualityData;
-  source: 'live' | 'fallback';
+  source: 'live' | 'cached' | 'fallback';
   fetchedAt: string;
 }
 
