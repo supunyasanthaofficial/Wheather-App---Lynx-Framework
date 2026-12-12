@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test } from '@rstest/core';
 
 import { App } from '../App.js';
 import { clearPreferences } from '../services/preferencesStorage.js';
+import { clearWeatherCaches } from '../services/weatherCache.js';
 import {
   buildWeatherAdvisory,
   formatTemp,
@@ -13,16 +14,18 @@ import {
   getCompassDirection,
   getUvInfo,
 } from '../utils/weatherCodes.js';
+import { createOpenMeteoMockFetch } from './testHelpers.js';
 
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
   clearPreferences();
-  globalThis.fetch = (() =>
-    Promise.reject(new Error('Network disabled in unit test'))) as typeof fetch;
+  clearWeatherCaches();
+  globalThis.fetch = createOpenMeteoMockFetch();
 });
 
 afterEach(() => {
+  clearWeatherCaches();
   globalThis.fetch = originalFetch;
 });
 
