@@ -12,10 +12,15 @@ import {
   formatClockTime,
   formatTemp,
   formatWind,
-  getAqiInfo,
   getCompassDirection,
   getUvInfo,
-} from '../utils/weatherCodes.js';
+} from '../utils/weatherFormatters.js';
+import {
+  getMoonPhaseInfo,
+  getSolarPhotographyInfo,
+} from '../utils/weatherInsights.js';
+import { AirQualityCard3D } from './telemetry/AirQualityCard3D.js';
+import { AstronomyCard3D } from './telemetry/AstronomyCard3D.js';
 
 interface MetricsGrid3DProps {
   current: CurrentWeather;
@@ -25,7 +30,14 @@ interface MetricsGrid3DProps {
   windUnit: WindUnit;
 }
 
-type MetricKey = 'aqi' | 'uv' | 'wind' | 'humidity' | 'pressure' | 'solar';
+type MetricKey =
+  | 'aqi'
+  | 'uv'
+  | 'wind'
+  | 'humidity'
+  | 'pressure'
+  | 'solar'
+  | 'astronomy';
 
 export function MetricsGrid3D({
   current,
@@ -36,10 +48,11 @@ export function MetricsGrid3D({
 }: MetricsGrid3DProps) {
   const [activeMetric, setActiveMetric] = useState<MetricKey | null>(null);
 
-  const aqiInfo = getAqiInfo(airQuality.usAqi);
   const uvInfo = getUvInfo(current.uvIndex);
   const dewPointC = computeDewPoint(current.temperature, current.humidity);
   const visibilityKm = (current.visibilityMeters / 1000).toFixed(1);
+  const moonInfo = getMoonPhaseInfo();
+  const photoInfo = getSolarPhotographyInfo(today?.sunrise, today?.sunset);
 
   const toggleMetric = (key: MetricKey) => {
     setActiveMetric((prev) => (prev === key ? null : key));
@@ -66,71 +79,11 @@ export function MetricsGrid3D({
         <text className="Section3D-subtitle">Tap any card for insights</text>
       </view>
 
-      {/* Full-width Air Quality 3D Card */}
-      <view
-        className={`MetricCard3D MetricCard3D--wide ${
-          activeMetric === 'aqi' ? 'MetricCard3D--active' : ''
-        }`}
-        bindtap={() => toggleMetric('aqi')}
-      >
-        <view className="MetricCard3D-head">
-          <text className="MetricCard3D-label">AIR QUALITY (US AQI)</text>
-          <view
-            className="MetricCard3D-chip"
-            style={{ borderColor: aqiInfo.color }}
-          >
-            <text
-              className="MetricCard3D-chipText"
-              style={{ color: aqiInfo.color }}
-            >
-              {aqiInfo.label}
-            </text>
-          </view>
-        </view>
-
-        <view className="MetricCard3D-aqiRow">
-          <text className="MetricCard3D-bigValue">{airQuality.usAqi}</text>
-          <text className="MetricCard3D-advice">{aqiInfo.advice}</text>
-        </view>
-
-        <view className="Gauge3D-track">
-          <view
-            className="Gauge3D-fill"
-            style={{
-              width: `${aqiInfo.percent}%`,
-              backgroundColor: aqiInfo.color,
-            }}
-          />
-        </view>
-
-        <view className="AqiSubgrid">
-          <view className="AqiSubgrid-item">
-            <text className="AqiSubgrid-k">PM2.5</text>
-            <text className="AqiSubgrid-v">{airQuality.pm25}</text>
-          </view>
-          <view className="AqiSubgrid-item">
-            <text className="AqiSubgrid-k">PM10</text>
-            <text className="AqiSubgrid-v">{airQuality.pm10}</text>
-          </view>
-          <view className="AqiSubgrid-item">
-            <text className="AqiSubgrid-k">O₃</text>
-            <text className="AqiSubgrid-v">{airQuality.ozone}</text>
-          </view>
-          <view className="AqiSubgrid-item">
-            <text className="AqiSubgrid-k">NO₂</text>
-            <text className="AqiSubgrid-v">{airQuality.no2}</text>
-          </view>
-        </view>
-
-        {activeMetric === 'aqi' && (
-          <view className="MetricCard3D-drawer">
-            <text className="MetricCard3D-drawerText">
-              Fine particulates (PM2.5) at {airQuality.pm25} µg/m³. Tap again to
-              collapse.
-            </text>
-          </view>
-        )}
-      </view>
+      <AirQualityCard3D
+        airQuality={airQuality}
+        isActive={activeMetric === 'aqi'}
+        onToggle={() => toggleMetric('aqi')}
+      />
 
       {/* 2-Column 3D Bento Grid */}
       <view className="BentoRow">
@@ -291,11 +244,19 @@ export function MetricsGrid3D({
         {activeMetric === 'solar' && (
           <view className="MetricCard3D-drawer">
             <text className="MetricCard3D-drawerText">
-              Coordinates: {current.isDay ? 'Daylight window active' : 'Astronomical night'} • Local time {formatClockTime(current.time)}
+              Daylight: {photoInfo.daylightDuration} • Local time{' '}
+              {formatClockTime(current.time)}
             </text>
           </view>
         )}
       </view>
+
+      <AstronomyCard3D
+        moonInfo={moonInfo}
+        photoInfo={photoInfo}
+        isActive={activeMetric === 'astronomy'}
+        onToggle={() => toggleMetric('astronomy')}
+      />
     </view>
   );
 }
