@@ -12,6 +12,8 @@ interface WorldClock3DProps {
   now?: Date;
   activeCity: CityLocation;
   cities: CityLocation[];
+  use24Hour?: boolean;
+  onToggle24Hour?: () => void;
   onSelectCity: (city: CityLocation) => void;
 }
 
@@ -19,9 +21,14 @@ export function WorldClock3D({
   now,
   activeCity,
   cities,
+  use24Hour: controlledUse24Hour,
+  onToggle24Hour,
   onSelectCity,
 }: WorldClock3DProps) {
-  const [use24Hour, setUse24Hour] = useState(false);
+  const [localUse24Hour, setLocalUse24Hour] = useState(false);
+  const use24Hour = controlledUse24Hour ?? localUse24Hour;
+  const handleToggle24Hour =
+    onToggle24Hour ?? (() => setLocalUse24Hour((prev) => !prev));
   const liveNow = useLiveClock(now);
 
   const uniqueCities = cities.some((c) => c.id === activeCity.id)
@@ -40,7 +47,7 @@ export function WorldClock3D({
 
         <view
           className="UnitBtn3D"
-          bindtap={() => setUse24Hour((prev) => !prev)}
+          bindtap={handleToggle24Hour}
         >
           <text className="UnitBtn3D-text">{use24Hour ? '24H' : '12H'}</text>
         </view>
