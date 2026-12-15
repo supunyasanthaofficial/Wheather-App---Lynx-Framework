@@ -33,7 +33,9 @@ const NAV_TABS: NavTabItem[] = [
 
 interface AppShellProps {
   theme: WeatherTheme;
-  bundle: WeatherBundle;
+  bundle: WeatherBundle | null;
+  error: string | null;
+  lastUpdatedText: string | null;
   activeCity: CityLocation;
   savedCities: CityLocation[];
   loading: boolean;
@@ -51,6 +53,8 @@ interface AppShellProps {
 export function AppShell({
   theme,
   bundle,
+  error,
+  lastUpdatedText,
   activeCity,
   savedCities,
   loading,
@@ -67,6 +71,19 @@ export function AppShell({
   const navigate = useNavigate();
   const location = useLocation();
 
+  const headerCity = bundle?.location.name ?? activeCity.name;
+  const headerCountry = bundle?.location.country ?? activeCity.country;
+  const isLive = bundle?.source === 'live';
+  const badgeText = loading
+    ? 'SYNCING'
+    : !bundle
+      ? 'OFFLINE'
+      : bundle.source === 'live'
+        ? 'LIVE'
+        : bundle.source === 'cached'
+          ? 'CACHED'
+          : 'DEMO';
+
   return (
     <view className={`WeatherRoot Theme--${theme}`}>
       <view className="AtmosphereGlow AtmosphereGlow--top" />
@@ -82,12 +99,8 @@ export function AppShell({
             >
               <text className="LocationPill3D-pin">⌖</text>
               <view className="LocationPill3D-textWrap">
-                <text className="LocationPill3D-city">
-                  {bundle.location.name}
-                </text>
-                <text className="LocationPill3D-country">
-                  {bundle.location.country}
-                </text>
+                <text className="LocationPill3D-city">{headerCity}</text>
+                <text className="LocationPill3D-country">{headerCountry}</text>
               </view>
               <text className="LocationPill3D-chevron">▾</text>
             </view>
@@ -150,26 +163,28 @@ export function AppShell({
 
             <view
               className={`SourceBadge ${
-                bundle.source === 'live'
-                  ? 'SourceBadge--live'
-                  : 'SourceBadge--demo'
+                isLive ? 'SourceBadge--live' : 'SourceBadge--demo'
               }`}
             >
-              <text className="SourceBadge-text">
-                {loading
-                  ? 'SYNCING'
-                  : bundle.source === 'live'
-                    ? 'LIVE'
-                    : 'OFFLINE DEMO'}
-              </text>
+              <text className="SourceBadge-text">{badgeText}</text>
             </view>
           </view>
+
+          {error && bundle && (
+            <view className="LiveErrorBar" bindtap={onRefresh}>
+              <text className="LiveErrorBar-text">
+                {`Live sync failed (${error}) • Tap to retry`}
+              </text>
+            </view>
+          )}
 
           {children}
 
           <view className="FooterSpace">
             <text className="FooterNote">
-              Lynx 3D Weather • Powered by Open-Meteo
+              {lastUpdatedText
+                ? `Lynx 3D Weather • ${lastUpdatedText} • Open-Meteo`
+                : 'Lynx 3D Weather • Real-Time Open-Meteo Telemetry'}
             </text>
           </view>
         </view>
