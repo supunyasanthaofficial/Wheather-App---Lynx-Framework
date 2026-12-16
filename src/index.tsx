@@ -3,7 +3,7 @@ import '@lynx-js/react/debug';
 import { root } from '@lynx-js/react';
 
 import { App } from './App.js';
-import { configureBffBaseUrl } from './config/security.js';
+ import { configureBffBaseUrl } from './config/security.js';
 
 const bffUrl = (
   import.meta as unknown as { env?: Record<string, string | undefined> }
