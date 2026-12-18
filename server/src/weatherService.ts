@@ -1,6 +1,12 @@
 import type { CacheStore } from './cache.js';
 import type { ServerConfig } from './config.js';
 import {
+  buildAirQualityUrl,
+  buildForecastUrl,
+  buildGeocodingUrl,
+  buildReverseGeocodeUrl,
+} from './upstreamUrls.js';
+import {
   assertSafeUpstreamUrl,
   buildGeoGridKey,
   openMeteoAirQualitySchema,
@@ -99,16 +105,8 @@ export class WeatherProxyService {
     }
 
     const fresh = await this.dedupe(cacheKey, async () => {
-      const forecastUrl =
-        `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}` +
-        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
-        `&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,uv_index,is_day,visibility` +
-        `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max` +
-        `&timezone=auto&forecast_days=7`;
-
-      const aqiUrl =
-        `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${roundedLat}&longitude=${roundedLon}` +
-        `&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`;
+      const forecastUrl = buildForecastUrl(roundedLat, roundedLon);
+      const aqiUrl = buildAirQualityUrl(roundedLat, roundedLon);
 
       const [rawForecast, rawAqi] = await Promise.all([
         this.fetchUpstreamJson(forecastUrl),
@@ -146,10 +144,7 @@ export class WeatherProxyService {
     }
 
     const results = await this.dedupe(cacheKey, async () => {
-      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-        query,
-      )}&count=6&language=en&format=json`;
-      const raw = await this.fetchUpstreamJson(url);
+      const raw = await this.fetchUpstreamJson(buildGeocodingUrl(query));
       const parsed = openMeteoGeocodingSchema.parse(raw);
       const mapped = (parsed.results ?? []).map((item) => ({
         ...item,
@@ -181,8 +176,9 @@ export class WeatherProxyService {
     }
 
     const record = await this.dedupe(cacheKey, async () => {
-      const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${roundedLat}&longitude=${roundedLon}&localityLanguage=en`;
-      const raw = await this.fetchUpstreamJson(url);
+      const raw = await this.fetchUpstreamJson(
+        buildReverseGeocodeUrl(roundedLat, roundedLon),
+      );
       const parsed = reverseGeocodeSchema.parse(raw);
       const result: Omit<ReverseGeocodeProxyResult, 'cached'> = {
         gridKey,
