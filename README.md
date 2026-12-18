@@ -5,20 +5,21 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 ## Features
 
 - **3D Splash Screen (`SplashScreen3D`)** — Animated atmospheric launch screen with progress bar, live status text, auto-entry, and an `Enter App →` action.
-- **Interactive 3D Hero Card (`HeroCard3D` & `WeatherScene3D`)** — Sculpted 3D CSS weather scenes (sun, moon with craters, volumetric clouds, rain, snow, storm lightning, fog), perspective tilt cycling (`3D Center`, `3D Left`, `3D Right`), isolated live local time badge, and tap-to-toggle **Live Details** view (precipitation, cloud cover, dew point, visibility).
-- **Real-Time Location & City Manager (`CitySearchModal`)** — Automatic current location detection using GPS (`navigator.geolocation`) + reverse geocoding with IP geolocation fallback, plus debounced/sanitized global city search and saved cities switching.
-- **24-Hour Hourly Forecast (`HourlyForecast`)** — Horizontally scrollable 24-hour outlook; tap any hour card to inspect condition, feels-like temperature, wind speed, and UV index.
-- **7-Day Daily Forecast (`DailyForecast`)** — Scaled min-to-max temperature range bars with expandable rows showing sunrise, sunset, UV max, precipitation sum, and max wind speed.
+- **Swipeable 3D Hero Deck (`CitySwipeDeck`, `HeroCard3D` & `WeatherScene3D`)** — Horizontal touch swipe (`bindtouchstart` / `bindtouchend`) and 3D pager bar (`‹ Prev`, pagination dots, `Next ›`) across saved cities, paired with sculpted 3D CSS weather scenes (sun, moon with craters, volumetric clouds, rain, snow, storm lightning, fog), perspective tilt cycling (`3D Center`, `3D Left`, `3D Right`), isolated live local time badge, and tap-to-toggle **Live Details** view.
+- **Real-Time Location, City Manager & Persistent Preferences (`CitySearchModal`, `preferencesStorage`)** — Automatic current location detection using GPS (`navigator.geolocation`) + reverse geocoding with IP geolocation fallback, debounced/sanitized global city search, and persistent user preferences (`tempUnit`, `windUnit`, `use24Hour`, `activeCityId`, `savedCities`) via Lynx `NativeLocalStorageModule` / `localStorage` / in-memory fallback.
+- **24-Hour Temperature & Rain Trends (`HourlyCharts3D`)** — ReactLynx-native 24-hour trends chart with `Both` / `Temp` / `Rain` mode switching, 24h min–max and peak rain summary pills, scrollable 3D thermal & precipitation bars, and a tap-to-inspect hour bar.
+- **24-Hour Hourly & 7-Day Daily Forecasts (`HourlyForecast`, `DailyForecast`)** — Horizontally scrollable 24-hour outlook with tap-to-inspect details, plus 7-day scaled min-to-max temperature range bars with expandable sunrise, sunset, UV max, precipitation sum, and max wind speed rows.
+- **Lifestyle & Outfit Insights (`LifestyleInsights3D`)** — Interactive 3D cards for **What to Wear** (with accessory tags) and **Outdoor Run**, **Driving**, and **Stargazing** indices.
 - **3D Atmospheric Telemetry Grid (`MetricsGrid3D`)** — Clickable glassmorphic bento cards for:
-  - **Air Quality** (US AQI, PM2.5, PM10, O₃, NO₂)
+  - **Air Quality** (`AirQualityCard3D` — US AQI, PM2.5, PM10, O₃, NO₂)
   - **UV Index**
   - **Wind Compass & Gusts**
   - **Humidity & Dew Point**
   - **Pressure & Visibility**
-  - **Solar Cycle** (sunrise/sunset)
+  - **Solar Cycle & Moon / Golden Hour** (`AstronomyCard3D` — sunrise/sunset, daylight duration, moon phase & illumination, morning/evening golden hour & blue hour windows)
 - **Real-Time World Clock (`WorldClock3D`)** — Isolated 1-second ticking clocks (`HH:MM:SS`) for the active city and all saved cities, `12H` / `24H` toggle, day/night indicators, and tap-to-switch-city.
+- **Strict Real-Time Weather & Auto-Refresh (`LiveStateCard3D`)** — Strict live fetching (`strictLive: true`) that never silently falls back to synthetic mock data; polls live weather every 5 minutes, displays relative update timestamps, `SYNCING` / `LIVE` / `CACHED` / `OFFLINE` badges, and 3D loading/offline retry cards (`↻ Retry Live Sync`).
 - **Dynamic Atmospheric Themes & Units** — Adaptive themes (`clear-day`, `clear-night`, `cloudy`, `rain`, `storm`, `snow`, `fog`), dismissible weather advisory banner, and instant `°C` / `°F` and `km/h` / `mph` toggles.
-- **Offline Demo Fallback** — Automatic fallback profiles for preset cities (`San Francisco`, `Tokyo`, `London`, `New York`, `Dubai`, `Reykjavik`) with a `LIVE` / `OFFLINE DEMO` status indicator.
 
 ## Security & Scalability
 
@@ -75,12 +76,24 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 │       └── ci.yml                 # CI pipeline (Lynx app, BFF server, security audit)
 ├── lynx.config.ts                 # Rspeedy & Lynx plugin configuration
 ├── rstest.config.ts               # Rstest configuration
+├── pnpm-workspace.yaml            # pnpm build-script allowlist
 ├── src/
-│   ├── App.tsx                    # Route-based app entry (MemoryRouter + Routes)
-│   ├── App.css                    # 3D perspective, glassmorphism, and theme styles
-│   ├── index.tsx                  # App entry point
+│   ├── App.tsx                    # Route-based app entry (MemoryRouter + WeatherProvider)
+│   ├── App.css                    # Root stylesheet importing modular domain styles
+│   ├── index.tsx                  # App entry point & PUBLIC_BFF_URL initialization
+│   ├── styles/
+│   │   ├── base.css               # Theme backgrounds, typography, layout, bottom nav
+│   │   ├── hero-scene.css         # 3D hero card & sculpted weather scenes
+│   │   ├── forecast.css           # 24-hour and 7-day forecast styles
+│   │   ├── telemetry.css          # 3D telemetry bento grid styles
+│   │   ├── overlays.css           # Splash screen, city search modal, banners
+│   │   └── features.css           # Swipe deck, trend charts, lifestyle & live state cards
 │   ├── config/
 │   │   └── security.ts            # HTTPS/host allowlist, BFF config, input/coord hygiene
+│   ├── context/
+│   │   └── WeatherContext.tsx     # Shared weather state context & useWeather hook
+│   ├── pages/
+│   │   └── DashboardPages.tsx     # Route pages (Home, Forecast, Clock, Telemetry, Locations)
 │   ├── router/
 │   │   └── LynxRouter.tsx         # Zero-dependency ReactLynx-native MemoryRouter
 │   ├── assets/
@@ -89,40 +102,62 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 │   │   └── arrow.png              # UI arrow asset
 │   ├── hooks/
 │   │   ├── useLiveClock.ts        # Isolated 1-second clock ticker hook
-│   │   └── useWeatherApp.ts       # Weather state, geolocation, cancellation, and units
+│   │   └── useWeatherApp.ts       # Weather state, auto-refresh, geolocation, cancellation, units
 │   ├── components/
 │   │   ├── AppShell.tsx           # Shared 3D layout, header, quick strip, bottom nav
 │   │   ├── AdvisoryBanner.tsx     # Dismissible weather advisory banner
 │   │   ├── SplashScreen3D.tsx     # 3D animated splash screen
+│   │   ├── CitySwipeDeck.tsx      # Horizontal swipeable deck & pager for saved cities
 │   │   ├── HeroCard3D.tsx         # Interactive 3D weather hero card
 │   │   ├── WeatherScene3D.tsx     # Sculpted 3D weather illustrations
+│   │   ├── HourlyCharts3D.tsx     # 24-hour temperature & rain probability charts
 │   │   ├── HourlyForecast.tsx     # 24-hour interactive forecast
 │   │   ├── DailyForecast.tsx      # 7-day expandable forecast
-│   │   ├── MetricsGrid3D.tsx      # 6-card 3D telemetry bento grid
+│   │   ├── LifestyleInsights3D.tsx # Outfit, run, driving, and stargazing cards
+│   │   ├── LiveStateCard3D.tsx    # Live sync loading & offline retry cards
+│   │   ├── MetricsGrid3D.tsx      # 3D telemetry bento grid
 │   │   ├── WorldClock3D.tsx       # Live multi-city world clock
-│   │   └── CitySearchModal.tsx    # Debounced city search & saved cities modal
+│   │   ├── CitySearchModal.tsx    # Debounced city search & saved cities modal
+│   │   └── telemetry/
+│   │       ├── AirQualityCard3D.tsx # US AQI & pollutant breakdown card
+│   │       └── AstronomyCard3D.tsx  # Moon phase, daylight & golden hour card
 │   ├── services/
+│   │   ├── httpClient.ts          # Hardened fetch wrapper with retries & timeouts
+│   │   ├── locationService.ts     # GPS & IP geolocation + reverse geocoding
+│   │   ├── fallbackWeather.ts     # Offline preset city profiles (non-strict mode)
+│   │   ├── preferencesStorage.ts  # Persistent user preferences & saved cities storage
 │   │   ├── weatherCache.ts        # Bounded LRU/TTL cache & in-flight deduplication
-│   │   └── weatherApi.ts          # Hardened API client, optional BFF routing, fallback
+│   │   └── weatherApi.ts          # Unified weather API facade & optional BFF routing
 │   ├── types/
-│   │   └── weather.ts             # Weather, forecast, AQI, and theme types
+│   │   └── weather.ts             # Weather, forecast, AQI, live source, and theme types
 │   ├── utils/
 │   │   ├── apiValidation.ts       # Runtime external API payload validators
-│   │   └── weatherCodes.ts        # WMO codes, unit formatting, AQI/UV/time helpers
+│   │   ├── wmoCodes.ts            # WMO weather code mappings & visual kinds
+│   │   ├── weatherFormatters.ts   # Unit formatting, AQI/UV/time & relative timestamp helpers
+│   │   ├── weatherInsights.ts     # Moon phase, golden hour & lifestyle index calculators
+│   │   └── weatherCodes.ts        # Barrel re-export for weather utilities
 │   └── __tests__/
-│       ├── index.test.tsx         # UI, routing, and weather utility tests
-│       └── securityAndScale.test.tsx # Security, validation, caching, and BFF tests
+│       ├── testHelpers.ts         # Shared live-fetch test fixtures & mocks
+│       ├── index.test.tsx         # UI, routing, live sync, and weather utility tests
+│       ├── securityAndScale.test.tsx # Security, validation, caching, and BFF tests
+│       └── topFeatures.test.tsx   # Swipe deck, persistence, charts & insights tests
 ├── server/
 │   ├── Dockerfile                 # Multi-stage non-root production container
 │   ├── docker-compose.yml         # BFF + Redis 7 production stack
 │   ├── .env.example               # Documented BFF environment variables
 │   └── src/
-│       ├── app.ts                 # Fastify server, Helmet, CORS, rate limit, routes
+│       ├── app.ts                 # Fastify composition root
 │       ├── cache.ts               # Redis + bounded in-memory fallback cache store
 │       ├── config.ts              # Zod-validated environment config
+│       ├── upstreamUrls.ts        # Upstream Open-Meteo & BigDataCloud URL builders
 │       ├── validation.ts          # Request & upstream Zod schemas + SSRF allowlist
 │       ├── weatherService.ts      # Geo-grid caching & deduplicated upstream proxy
 │       ├── index.ts               # Graceful-shutdown server entrypoint
+│       ├── plugins/
+│       │   └── security.ts        # Helmet, CORS, rate limiting & PII log redaction
+│       ├── routes/
+│       │   ├── health.ts          # /healthz & /readyz probes
+│       │   └── weather.ts         # /api/v1/weather, /search & /reverse-geocode routes
 │       └── __tests__/
 │           └── app.test.ts        # BFF route, caching, rate-limit, and error tests
 └── LICENSE
@@ -161,7 +196,7 @@ Or run the full **BFF + Redis** stack via Docker Compose:
 docker compose -f server/docker-compose.yml up --build
 ```
 
-To point the Lynx app at your BFF instance, call `configureBffBaseUrl('https://your-bff-host')` (or `http://localhost:8787` for local dev) from `src/config/security.ts`.
+To point the Lynx app at your BFF instance, set `PUBLIC_BFF_URL` (e.g., `PUBLIC_BFF_URL=http://localhost:8787` for local dev or `https://your-bff-host` in production) — `src/index.tsx` wires it automatically via `configureBffBaseUrl` from `src/config/security.ts`.
 
 ### Available Scripts
 
