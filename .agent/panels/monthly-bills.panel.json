@@ -1,0 +1,57 @@
+{
+  "type": "panel",
+  "renderer": "viz",
+  "version": "1",
+  "source": {
+    "title": "Monthly bills",
+    "layout": "progress",
+    "blocks": [
+      {
+        "kind": "board",
+        "title": "Payment progress",
+        "items": [
+          {
+            "id": "bill-chase",
+            "label": "Chase · $1,240",
+            "status": "pending",
+            "detail": "Due Nov 25",
+            "action": {
+              "label": "Mark paid",
+              "status": "done"
+            }
+          },
+          {
+            "id": "bill-citi",
+            "label": "Citi · $860",
+            "status": "done",
+            "detail": "Paid Nov 20"
+          }
+        ]
+      },
+      {
+        "kind": "stats",
+        "title": "This month",
+        "series": [
+          {
+            "label": "Paid",
+            "value": 1,
+            "unit": "bills",
+            "tone": "good"
+          },
+          {
+            "label": "Open",
+            "value": 1,
+            "unit": "bills",
+            "tone": "warn"
+          },
+          {
+            "label": "Outstanding",
+            "value": 1240,
+            "unit": "$",
+            "tone": "neutral"
+          }
+        ]
+      }
+    ]
+  }
+}
