@@ -74,12 +74,30 @@ export interface DailyForecastItem {
   windSpeedMax: number;
 }
 
+export interface PollenData {
+  alder: number;
+  birch: number;
+  grass: number;
+  mugwort: number;
+  olive: number;
+  ragweed: number;
+}
+
+export interface HistoricalDayComparison {
+  date: string;
+  weatherCode: number;
+  tempMax: number;
+  tempMin: number;
+  precipitationSum: number;
+}
+
 export interface AirQualityData {
   usAqi: number;
   pm25: number;
   pm10: number;
   ozone: number;
   no2: number;
+  pollen?: PollenData;
 }
 
 export interface WeatherBundle {
@@ -88,6 +106,7 @@ export interface WeatherBundle {
   hourly: HourlyForecastItem[];
   daily: DailyForecastItem[];
   airQuality: AirQualityData;
+  historical?: HistoricalDayComparison;
   source: 'live' | 'cached' | 'fallback';
   fetchedAt: string;
 }
