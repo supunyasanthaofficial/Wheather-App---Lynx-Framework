@@ -11,12 +11,16 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 - **24-Hour Hourly & 7-Day Daily Forecasts (`HourlyForecast`, `DailyForecast`)** — Horizontally scrollable 24-hour outlook with tap-to-inspect details, plus 7-day scaled min-to-max temperature range bars with expandable sunrise, sunset, UV max, precipitation sum, and max wind speed rows.
 - **Lifestyle & Outfit Insights (`LifestyleInsights3D`)** — Interactive 3D cards for **What to Wear** (with accessory tags) and **Outdoor Run**, **Driving**, and **Stargazing** indices.
 - **3D Atmospheric Telemetry Grid (`MetricsGrid3D`)** — Clickable glassmorphic bento cards for:
-  - **Air Quality** (`AirQualityCard3D` — US AQI, PM2.5, PM10, O₃, NO₂)
+  - **Air Quality & Pollen** (`AirQualityCard3D`, `PollenCard3D` — US AQI, PM2.5, PM10, O₃, NO₂, plus Grass, Birch, Alder, Mugwort, Olive & Ragweed pollen counts)
   - **UV Index**
   - **Wind Compass & Gusts**
   - **Humidity & Dew Point**
   - **Pressure & Visibility**
   - **Solar Cycle & Moon / Golden Hour** (`AstronomyCard3D` — sunrise/sunset, daylight duration, moon phase & illumination, morning/evening golden hour & blue hour windows)
+- **Historical "On This Day" Comparison (`HistoricalComparison3D`)** — Compares today's forecast against the same date 1 year ago via Open-Meteo Archive API.
+- **Precipitation Radar (`RadarPreview3D`)** — Interactive RainViewer live radar frame scrubber on the Forecast page.
+- **City Comparison (`CityComparison3D`)** — Side-by-side 3D comparison of saved cities (temperature, condition, AQI, wind) on the Clock page.
+- **Custom Alert Thresholds & Accessibility (`PreferencesPanel3D`)** — Configurable Rain %, UV Index, and US AQI alert triggers, plus theme mode (`Auto`, `Day`, `Night`, `Contrast`) and reduced-motion toggle.
 - **Real-Time World Clock (`WorldClock3D`)** — Isolated 1-second ticking clocks (`HH:MM:SS`) for the active city and all saved cities, `12H` / `24H` toggle, day/night indicators, and tap-to-switch-city.
 - **Strict Real-Time Weather & Auto-Refresh (`LiveStateCard3D`)** — Strict live fetching (`strictLive: true`) that never silently falls back to synthetic mock data; polls live weather every 5 minutes, displays relative update timestamps, `SYNCING` / `LIVE` / `CACHED` / `OFFLINE` badges, and 3D loading/offline retry cards (`↻ Retry Live Sync`).
 - **Dynamic Atmospheric Themes & Units** — Adaptive themes (`clear-day`, `clear-night`, `cloudy`, `rain`, `storm`, `snow`, `fog`), dismissible weather advisory banner, and instant `°C` / `°F` and `km/h` / `mph` toggles.
@@ -34,6 +38,7 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 ### Backend-for-Frontend (`server/`)
 - **Fastify + TypeScript Proxy** — Secured with `@fastify/helmet`, explicit CORS allowlist, sliding-window rate limiting (`@fastify/rate-limit`), Zod validation, PII log redaction, and sanitized error responses.
 - **Redis Geo-Grid Caching** — Caches normalized weather payloads by rounded geo-grid cell (`lat.toFixed(2),lon.toFixed(2)`) with `X-Cache`, `X-Geo-Grid`, and CDN `Cache-Control` headers; falls back cleanly to a bounded in-memory cache when `REDIS_URL` is omitted.
+- **Observability, Cloud Sync & SSE (`server/src/routes/health.ts`, `server/src/routes/sync.ts`)** — Prometheus `/metrics` endpoint, `GET/PUT /api/v1/preferences/:deviceId` for cross-device preference sync, and `GET /api/v1/weather/stream` for Server-Sent Events (SSE) live updates.
 - **CI/CD & Dependency Hygiene** — GitHub Actions workflow (`.github/workflows/ci.yml`) running typecheck, unit tests, production builds, `.env` leak checks, and `pnpm audit --audit-level=high`, plus weekly Dependabot updates.
 
 ## Tech Stack
