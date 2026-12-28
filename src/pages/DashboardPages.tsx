@@ -2,15 +2,19 @@ import type { ReactNode } from '@lynx-js/react';
 
 import { AdvisoryBanner } from '../components/AdvisoryBanner.js';
 import { AppShell } from '../components/AppShell.js';
+import { CityComparison3D } from '../components/CityComparison3D.js';
 import { CitySearchModal } from '../components/CitySearchModal.js';
 import { CitySwipeDeck } from '../components/CitySwipeDeck.js';
 import { DailyForecast } from '../components/DailyForecast.js';
 import { HeroCard3D } from '../components/HeroCard3D.js';
+import { HistoricalComparison3D } from '../components/HistoricalComparison3D.js';
 import { HourlyCharts3D } from '../components/HourlyCharts3D.js';
 import { HourlyForecast } from '../components/HourlyForecast.js';
 import { LifestyleInsights3D } from '../components/LifestyleInsights3D.js';
 import { LiveStateCard3D } from '../components/LiveStateCard3D.js';
 import { MetricsGrid3D } from '../components/MetricsGrid3D.js';
+import { PreferencesPanel3D } from '../components/PreferencesPanel3D.js';
+import { RadarPreview3D } from '../components/RadarPreview3D.js';
 import { WorldClock3D } from '../components/WorldClock3D.js';
 import { useWeather } from '../context/WeatherContext.js';
 import { useNavigate } from '../router/LynxRouter.js';
@@ -142,6 +146,15 @@ export function ForecastPage() {
             tempUnit={weather.tempUnit}
             windUnit={weather.windUnit}
           />
+          <HistoricalComparison3D
+            historical={bundle.historical}
+            today={weather.today}
+            tempUnit={weather.tempUnit}
+          />
+          <RadarPreview3D
+            latitude={weather.activeCity.latitude}
+            longitude={weather.activeCity.longitude}
+          />
         </>
       )}
     </PageShell>
@@ -157,6 +170,12 @@ export function ClockPage() {
         cities={weather.savedCities}
         use24Hour={weather.use24Hour}
         onToggle24Hour={weather.toggleUse24Hour}
+        onSelectCity={weather.handleSelectCity}
+      />
+      <CityComparison3D
+        savedCities={weather.savedCities}
+        tempUnit={weather.tempUnit}
+        windUnit={weather.windUnit}
         onSelectCity={weather.handleSelectCity}
       />
     </PageShell>
