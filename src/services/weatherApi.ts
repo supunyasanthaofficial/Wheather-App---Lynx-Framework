@@ -16,6 +16,7 @@ import {
   validateAirQualityResponse,
   validateForecastResponse,
   validateGeocodingResponse,
+  validateHistoricalArchiveResponse,
 } from '../utils/apiValidation.js';
 import { formatDayName, formatHourLabel } from '../utils/weatherFormatters.js';
 import { PRESET_CITIES, buildFallbackBundle } from './fallbackWeather.js';
@@ -131,13 +132,22 @@ export async function fetchWeatherBundle(
 
   const aqiUrl =
     `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}` +
-    `&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`;
+    `&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`;
+
+  const lastYear = new Date();
+  lastYear.setFullYear(lastYear.getFullYear() - 1);
+  const lastYearIso = lastYear.toISOString().slice(0, 10);
+  const historicalUrl =
+    `https://archive-api.open-meteo.com/v1/archive?latitude=${latitude}&longitude=${longitude}` +
+    `&start_date=${lastYearIso}&end_date=${lastYearIso}` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
 
   try {
     const bundle = await dedupeInFlight(`weather:${cacheKey}`, async () => {
       const bffBase = getBffBaseUrl();
       let rawForecast: unknown;
       let rawAqi: unknown;
+      let rawHistorical: unknown = null;
 
       if (bffBase) {
         const bffPayload = (await fetchJsonWithTimeout(
@@ -146,11 +156,12 @@ export async function fetchWeatherBundle(
             signal: options.signal,
             retries: SECURITY_LIMITS.maxRetries,
           },
-        )) as { forecast?: unknown; airQuality?: unknown };
+        )) as { forecast?: unknown; airQuality?: unknown; historical?: unknown };
         rawForecast = bffPayload?.forecast;
         rawAqi = bffPayload?.airQuality ?? {};
+        rawHistorical = bffPayload?.historical ?? null;
       } else {
-        [rawForecast, rawAqi] = await Promise.all([
+        [rawForecast, rawAqi, rawHistorical] = await Promise.all([
           fetchJsonWithTimeout(forecastUrl, {
             signal: options.signal,
             retries: SECURITY_LIMITS.maxRetries,
@@ -158,6 +169,9 @@ export async function fetchWeatherBundle(
           fetchJsonWithTimeout(aqiUrl, {
             signal: options.signal,
           }).catch(() => ({})),
+          fetchJsonWithTimeout(historicalUrl, {
+            signal: options.signal,
+          }).catch(() => null),
         ]);
       }
 
@@ -213,13 +227,35 @@ export async function fetchWeatherBundle(
         }),
       );
 
+      const hasPollen =
+        aqiRes.current?.alder_pollen !== undefined ||
+        aqiRes.current?.birch_pollen !== undefined ||
+        aqiRes.current?.grass_pollen !== undefined ||
+        aqiRes.current?.mugwort_pollen !== undefined ||
+        aqiRes.current?.olive_pollen !== undefined ||
+        aqiRes.current?.ragweed_pollen !== undefined;
+
       const airQuality: AirQualityData = {
         usAqi: Math.round(aqiRes.current?.us_aqi ?? 34),
         pm25: Number((aqiRes.current?.pm2_5 ?? 8.4).toFixed(1)),
         pm10: Number((aqiRes.current?.pm10 ?? 16.2).toFixed(1)),
         ozone: Math.round(aqiRes.current?.ozone ?? 42),
         no2: Math.round(aqiRes.current?.nitrogen_dioxide ?? 14),
+        ...(hasPollen
+          ? {
+              pollen: {
+                alder: Math.round(aqiRes.current?.alder_pollen ?? 0),
+                birch: Math.round(aqiRes.current?.birch_pollen ?? 0),
+                grass: Math.round(aqiRes.current?.grass_pollen ?? 0),
+                mugwort: Math.round(aqiRes.current?.mugwort_pollen ?? 0),
+                olive: Math.round(aqiRes.current?.olive_pollen ?? 0),
+                ragweed: Math.round(aqiRes.current?.ragweed_pollen ?? 0),
+              },
+            }
+          : {}),
       };
+
+      const historical = validateHistoricalArchiveResponse(rawHistorical) ?? undefined;
 
       const nextBundle: WeatherBundle = {
         location,
@@ -242,6 +278,7 @@ export async function fetchWeatherBundle(
         hourly,
         daily,
         airQuality,
+        ...(historical ? { historical } : {}),
         source: 'live',
         fetchedAt: new Date().toISOString(),
       };
