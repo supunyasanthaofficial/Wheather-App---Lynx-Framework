@@ -3,12 +3,29 @@ import type { CityLocation, TempUnit, WindUnit } from '../types/weather.js';
 
 const STORAGE_KEY = 'lynx_weather_preferences_v1';
 
+export type ThemeMode = 'auto' | 'day' | 'night' | 'high-contrast';
+
+export interface AlertThresholds {
+  rainProbability: number;
+  uvIndex: number;
+  aqi: number;
+}
+
+export const DEFAULT_ALERT_THRESHOLDS: AlertThresholds = {
+  rainProbability: 60,
+  uvIndex: 7,
+  aqi: 100,
+};
+
 export interface UserPreferences {
   tempUnit: TempUnit;
   windUnit: WindUnit;
   use24Hour: boolean;
   activeCityId: string | null;
   savedCities: CityLocation[];
+  themeMode?: ThemeMode;
+  reducedMotion?: boolean;
+  alertThresholds?: AlertThresholds;
 }
 
 interface StorageLike {
@@ -131,6 +148,36 @@ export function loadPreferences(): Partial<UserPreferences> {
         result.savedCities = validCities;
       }
     }
+    if (
+      parsed.themeMode === 'auto' ||
+      parsed.themeMode === 'day' ||
+      parsed.themeMode === 'night' ||
+      parsed.themeMode === 'high-contrast'
+    ) {
+      result.themeMode = parsed.themeMode;
+    }
+    if (typeof parsed.reducedMotion === 'boolean') {
+      result.reducedMotion = parsed.reducedMotion;
+    }
+    if (parsed.alertThresholds && typeof parsed.alertThresholds === 'object') {
+      const t = parsed.alertThresholds as Record<string, unknown>;
+      result.alertThresholds = {
+        rainProbability:
+          typeof t.rainProbability === 'number' &&
+          t.rainProbability >= 10 &&
+          t.rainProbability <= 100
+            ? Math.round(t.rainProbability)
+            : DEFAULT_ALERT_THRESHOLDS.rainProbability,
+        uvIndex:
+          typeof t.uvIndex === 'number' && t.uvIndex >= 1 && t.uvIndex <= 15
+            ? Math.round(t.uvIndex)
+            : DEFAULT_ALERT_THRESHOLDS.uvIndex,
+        aqi:
+          typeof t.aqi === 'number' && t.aqi >= 25 && t.aqi <= 300
+            ? Math.round(t.aqi)
+            : DEFAULT_ALERT_THRESHOLDS.aqi,
+      };
+    }
 
     return result;
   } catch {
@@ -148,6 +195,13 @@ export function savePreferences(prefs: UserPreferences): void {
       savedCities: prefs.savedCities
         .filter(isValidCity)
         .slice(0, SECURITY_LIMITS.maxSavedCities),
+      ...(prefs.themeMode ? { themeMode: prefs.themeMode } : {}),
+      ...(typeof prefs.reducedMotion === 'boolean'
+        ? { reducedMotion: prefs.reducedMotion }
+        : {}),
+      ...(prefs.alertThresholds
+        ? { alertThresholds: prefs.alertThresholds }
+        : {}),
     };
     getStorageBackend().setItem(STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
