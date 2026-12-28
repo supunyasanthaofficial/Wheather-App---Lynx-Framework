@@ -161,7 +161,16 @@ export function validateForecastResponse(
   return raw as unknown as ValidatedOpenMeteoForecast;
 }
 
-export function validateAirQualityResponse(raw: unknown): ValidatedAirQuality {
+export function validateAirQualityResponse(raw: unknown): ValidatedAirQuality & {
+  current?: {
+    alder_pollen?: number;
+    birch_pollen?: number;
+    grass_pollen?: number;
+    mugwort_pollen?: number;
+    olive_pollen?: number;
+    ragweed_pollen?: number;
+  };
+} {
   if (!isRecord(raw) || !isRecord(raw.current)) {
     return {};
   }
@@ -175,7 +184,47 @@ export function validateAirQualityResponse(raw: unknown): ValidatedAirQuality {
       nitrogen_dioxide: isFiniteNum(c.nitrogen_dioxide)
         ? c.nitrogen_dioxide
         : undefined,
+      alder_pollen: isFiniteNum(c.alder_pollen) ? c.alder_pollen : undefined,
+      birch_pollen: isFiniteNum(c.birch_pollen) ? c.birch_pollen : undefined,
+      grass_pollen: isFiniteNum(c.grass_pollen) ? c.grass_pollen : undefined,
+      mugwort_pollen: isFiniteNum(c.mugwort_pollen)
+        ? c.mugwort_pollen
+        : undefined,
+      olive_pollen: isFiniteNum(c.olive_pollen) ? c.olive_pollen : undefined,
+      ragweed_pollen: isFiniteNum(c.ragweed_pollen)
+        ? c.ragweed_pollen
+        : undefined,
     },
+  };
+}
+
+export function validateHistoricalArchiveResponse(raw: unknown): {
+  date: string;
+  weatherCode: number;
+  tempMax: number;
+  tempMin: number;
+  precipitationSum: number;
+} | null {
+  if (!isRecord(raw) || !isRecord(raw.daily)) {
+    return null;
+  }
+  const d = raw.daily;
+  if (
+    !isStringArray(d.time) ||
+    d.time.length === 0 ||
+    !isNumberArray(d.weather_code) ||
+    !isNumberArray(d.temperature_2m_max) ||
+    !isNumberArray(d.temperature_2m_min) ||
+    !isNumberArray(d.precipitation_sum)
+  ) {
+    return null;
+  }
+  return {
+    date: d.time[0],
+    weatherCode: d.weather_code[0],
+    tempMax: d.temperature_2m_max[0],
+    tempMin: d.temperature_2m_min[0],
+    precipitationSum: d.precipitation_sum[0],
   };
 }
 
