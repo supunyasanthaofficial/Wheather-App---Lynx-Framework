@@ -1,9 +1,11 @@
 export const ALLOWED_API_HOSTS = new Set<string>([
   'api.open-meteo.com',
   'air-quality-api.open-meteo.com',
+  'archive-api.open-meteo.com',
   'geocoding-api.open-meteo.com',
   'api.bigdatacloud.net',
   'ipwho.is',
+  'api.rainviewer.com',
 ]);
 
 export const SECURITY_LIMITS = {
