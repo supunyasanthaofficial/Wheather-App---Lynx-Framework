@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from '@lynx-js/reac
 
 import { SECURITY_LIMITS } from '../config/security.js';
 import {
+  type AlertThresholds,
+  DEFAULT_ALERT_THRESHOLDS,
+  type ThemeMode,
   loadPreferences,
   savePreferences,
 } from '../services/preferencesStorage.js';
@@ -58,6 +61,15 @@ export function useWeatherApp(autoRefreshMs = LIVE_REFRESH_INTERVAL_MS) {
   );
   const [use24Hour, setUse24Hour] = useState<boolean>(
     () => initialPrefs.use24Hour ?? false,
+  );
+  const [themeMode, setThemeMode] = useState<ThemeMode>(
+    () => initialPrefs.themeMode ?? 'auto',
+  );
+  const [reducedMotion, setReducedMotion] = useState<boolean>(
+    () => initialPrefs.reducedMotion ?? false,
+  );
+  const [alertThresholds, setAlertThresholds] = useState<AlertThresholds>(
+    () => initialPrefs.alertThresholds ?? DEFAULT_ALERT_THRESHOLDS,
   );
 
   const weatherAbortRef = useRef<AbortController | null>(null);
@@ -197,6 +209,10 @@ export function useWeatherApp(autoRefreshMs = LIVE_REFRESH_INTERVAL_MS) {
     setUse24Hour((prev) => !prev);
   }, []);
 
+  const toggleReducedMotion = useCallback(() => {
+    setReducedMotion((prev) => !prev);
+  }, []);
+
   const refreshWeather = useCallback(() => {
     void loadCityWeather(activeCity, true);
   }, [activeCity, loadCityWeather]);
@@ -243,11 +259,17 @@ export function useWeatherApp(autoRefreshMs = LIVE_REFRESH_INTERVAL_MS) {
     tempUnit,
     windUnit,
     use24Hour,
+    themeMode,
+    reducedMotion,
+    alertThresholds,
     theme,
     advisory,
     today,
     lastUpdatedText,
     splashStatusText,
+    setThemeMode,
+    toggleReducedMotion,
+    setAlertThresholds,
     handleDetectLocation,
     handleSelectCity,
     handleSwipeCity,
