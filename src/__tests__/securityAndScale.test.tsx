@@ -195,14 +195,14 @@ test('fetchWeatherBundle caches live responses and deduplicates concurrent fetch
     fetchWeatherBundle(city),
   ]);
 
-  // 1 forecast + 1 air quality request shared across both concurrent callers
-  expect(fetchCount).toBe(2);
+  // 1 forecast + 1 air quality + 1 historical archive request shared across both concurrent callers
+  expect(fetchCount).toBe(3);
   expect(first.source).toBe('live');
   expect(second.source).toBe('live');
 
   // Subsequent call hits fresh TTL cache with zero extra network calls
   const third = await fetchWeatherBundle(city);
-  expect(fetchCount).toBe(2);
+  expect(fetchCount).toBe(3);
   expect(third.current.temperature).toBe(19.5);
 });
 
