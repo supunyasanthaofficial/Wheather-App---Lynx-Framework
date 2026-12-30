@@ -21,6 +21,7 @@ import {
 } from '../utils/weatherInsights.js';
 import { AirQualityCard3D } from './telemetry/AirQualityCard3D.js';
 import { AstronomyCard3D } from './telemetry/AstronomyCard3D.js';
+import { PollenCard3D } from './telemetry/PollenCard3D.js';
 
 interface MetricsGrid3DProps {
   current: CurrentWeather;
@@ -257,6 +258,8 @@ export function MetricsGrid3D({
         isActive={activeMetric === 'astronomy'}
         onToggle={() => toggleMetric('astronomy')}
       />
+
+      <PollenCard3D pollen={airQuality.pollen} />
     </view>
   );
 }
