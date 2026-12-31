@@ -4,6 +4,7 @@ import { type CacheStore, createCacheStore } from './cache.js';
 import { type ServerConfig, loadConfig } from './config.js';
 import { registerSecurityPlugins } from './plugins/security.js';
 import { registerHealthRoutes } from './routes/health.js';
+import { registerSyncRoutes } from './routes/sync.js';
 import { registerWeatherRoutes } from './routes/weather.js';
 import { type FetchLike, WeatherProxyService } from './weatherService.js';
 
@@ -42,6 +43,7 @@ export async function buildServer(
   await registerSecurityPlugins(app, config, cache);
   registerHealthRoutes(app, cache);
   registerWeatherRoutes(app, service, config);
+  registerSyncRoutes(app, cache);
 
   app.addHook('onClose', async () => {
     await cache.close();
