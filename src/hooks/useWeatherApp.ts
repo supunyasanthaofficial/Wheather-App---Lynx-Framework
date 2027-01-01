@@ -166,8 +166,41 @@ export function useWeatherApp(autoRefreshMs = LIVE_REFRESH_INTERVAL_MS) {
       use24Hour,
       activeCityId: activeCity.id,
       savedCities,
+      themeMode,
+      reducedMotion,
+      alertThresholds,
     });
-  }, [tempUnit, windUnit, use24Hour, activeCity.id, savedCities]);
+  }, [
+    tempUnit,
+    windUnit,
+    use24Hour,
+    activeCity.id,
+    savedCities,
+    themeMode,
+    reducedMotion,
+    alertThresholds,
+  ]);
+
+  // Warm the cache for adjacent swipeable cities once the active city loads
+  useEffect(() => {
+    if (!bundle || savedCities.length <= 1) return;
+    const idx = savedCities.findIndex((c) => c.id === activeCity.id);
+    if (idx === -1) return;
+
+    const nextCity = savedCities[(idx + 1) % savedCities.length];
+    const prevCity =
+      savedCities[(idx - 1 + savedCities.length) % savedCities.length];
+    const targets =
+      nextCity.id === prevCity.id ? [nextCity] : [nextCity, prevCity];
+
+    for (const target of targets) {
+      if (target.id !== activeCity.id) {
+        void fetchWeatherBundle(target, { strictLive: true }).catch(
+          () => undefined,
+        );
+      }
+    }
+  }, [bundle, activeCity.id, savedCities]);
 
   const handleSelectCity = useCallback((city: CityLocation) => {
     setActiveCity(city);
