@@ -6,6 +6,7 @@ export const ALLOWED_API_HOSTS = new Set<string>([
   'api.bigdatacloud.net',
   'ipwho.is',
   'api.rainviewer.com',
+  'tilecache.rainviewer.com',
 ]);
 
 export const SECURITY_LIMITS = {
