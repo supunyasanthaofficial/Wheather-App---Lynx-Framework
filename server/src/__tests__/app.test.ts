@@ -226,4 +226,105 @@ describe('Lynx Weather BFF Server', () => {
     expect(res.body).not.toContain('secret-token-123');
     expect(res.json().error).toBe('Bad Gateway');
   });
+
+  it('serves Prometheus metrics on /metrics', async () => {
+    const app = await buildServer({
+      config: loadConfig({ NODE_ENV: 'test' }),
+      cache: new MemoryCacheStore(),
+      logger: false,
+    });
+    instances.push(app);
+
+    const res = await app.inject({ method: 'GET', url: '/metrics' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/plain');
+    expect(res.body).toContain('lynx_bff_uptime_seconds');
+    expect(res.body).toContain('lynx_bff_info{cache_backend="memory"} 1');
+  });
+
+  it('protects device preferences with x-device-token and handles corrupted cache entries', async () => {
+    const cache = new MemoryCacheStore();
+    const app = await buildServer({
+      config: loadConfig({ NODE_ENV: 'test' }),
+      cache,
+      logger: false,
+    });
+    instances.push(app);
+
+    const payload = {
+      tempUnit: 'F',
+      windUnit: 'mph',
+      use24Hour: true,
+      activeCityId: 'tokyo',
+      alertThresholds: { rainProbability: 65, uvIndex: 7, aqi: 90 },
+      savedCities: [
+        {
+          id: 'tokyo',
+          name: 'Tokyo',
+          latitude: 35.68,
+          longitude: 139.69,
+          timezone: 'Asia/Tokyo',
+        },
+      ],
+    };
+
+    // Missing token -> 401
+    const unauth = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/preferences/device_abc123',
+      payload,
+    });
+    expect(unauth.statusCode).toBe(401);
+
+    // Valid PUT -> 200
+    const saved = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/preferences/device_abc123',
+      headers: { 'x-device-token': 'token-secret-123456' },
+      payload,
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toEqual({ status: 'saved' });
+
+    // Wrong token on GET -> 403
+    const forbidden = await app.inject({
+      method: 'GET',
+      url: '/api/v1/preferences/device_abc123',
+      headers: { 'x-device-token': 'wrong-secret-123456' },
+    });
+    expect(forbidden.statusCode).toBe(403);
+
+    // Matching token on GET -> 200
+    const fetched = await app.inject({
+      method: 'GET',
+      url: '/api/v1/preferences/device_abc123',
+      headers: { 'x-device-token': 'token-secret-123456' },
+    });
+    expect(fetched.statusCode).toBe(200);
+    expect(fetched.json()).toEqual(payload);
+
+    // Corrupted cache entry -> 404 instead of 500
+    await cache.set('prefs:device_corrupt1', '{bad-json', 60);
+    const corruptRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/preferences/device_corrupt1',
+      headers: { 'x-device-token': 'token-secret-123456' },
+    });
+    expect(corruptRes.statusCode).toBe(404);
+  });
+
+  it('validates /api/v1/weather/stream coordinates before opening SSE', async () => {
+    const app = await buildServer({
+      config: loadConfig({ NODE_ENV: 'test' }),
+      cache: new MemoryCacheStore(),
+      logger: false,
+    });
+    instances.push(app);
+
+    const partial = await app.inject({
+      method: 'GET',
+      url: '/api/v1/weather/stream?lat=37.77',
+    });
+    expect(partial.statusCode).toBe(400);
+  });
 });
