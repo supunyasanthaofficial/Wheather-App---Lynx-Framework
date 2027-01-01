@@ -43,7 +43,7 @@ export async function buildServer(
   await registerSecurityPlugins(app, config, cache);
   registerHealthRoutes(app, cache);
   registerWeatherRoutes(app, service, config);
-  registerSyncRoutes(app, cache);
+  registerSyncRoutes(app, cache, service);
 
   app.addHook('onClose', async () => {
     await cache.close();
