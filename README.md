@@ -18,7 +18,7 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
   - **Pressure & Visibility**
   - **Solar Cycle & Moon / Golden Hour** (`AstronomyCard3D` — sunrise/sunset, daylight duration, moon phase & illumination, morning/evening golden hour & blue hour windows)
 - **Historical "On This Day" Comparison (`HistoricalComparison3D`)** — Compares today's forecast against the same date 1 year ago via Open-Meteo Archive API.
-- **Precipitation Radar (`RadarPreview3D`)** — Interactive RainViewer live radar frame scrubber on the Forecast page.
+- **Precipitation Radar (`RadarPreview3D`)** — Interactive RainViewer live radar `<image>` tile viewer using Web Mercator XYZ coordinates (`z/x/y`), cached radar frame index, and frame scrubber on the Forecast page.
 - **City Comparison (`CityComparison3D`)** — Side-by-side 3D comparison of saved cities (temperature, condition, AQI, wind) on the Clock page.
 - **Custom Alert Thresholds & Accessibility (`PreferencesPanel3D`)** — Configurable Rain %, UV Index, and US AQI alert triggers, plus theme mode (`Auto`, `Day`, `Night`, `Contrast`) and reduced-motion toggle.
 - **Real-Time World Clock (`WorldClock3D`)** — Isolated 1-second ticking clocks (`HH:MM:SS`) for the active city and all saved cities, `12H` / `24H` toggle, day/night indicators, and tap-to-switch-city.
@@ -38,7 +38,7 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 ### Backend-for-Frontend (`server/`)
 - **Fastify + TypeScript Proxy** — Secured with `@fastify/helmet`, explicit CORS allowlist, sliding-window rate limiting (`@fastify/rate-limit`), Zod validation, PII log redaction, and sanitized error responses.
 - **Redis Geo-Grid Caching** — Caches normalized weather payloads by rounded geo-grid cell (`lat.toFixed(2),lon.toFixed(2)`) with `X-Cache`, `X-Geo-Grid`, and CDN `Cache-Control` headers; falls back cleanly to a bounded in-memory cache when `REDIS_URL` is omitted.
-- **Observability, Cloud Sync & SSE (`server/src/routes/health.ts`, `server/src/routes/sync.ts`)** — Prometheus `/metrics` endpoint, `GET/PUT /api/v1/preferences/:deviceId` for cross-device preference sync, and `GET /api/v1/weather/stream` for Server-Sent Events (SSE) live updates.
+- **Observability, Cloud Sync & SSE (`server/src/routes/health.ts`, `server/src/routes/sync.ts`)** — Prometheus `/metrics` endpoint, `x-device-token`-authenticated `GET/PUT /api/v1/preferences/:deviceId` for cross-device preference sync, and `GET /api/v1/weather/stream` for Server-Sent Events (SSE) live weather & heartbeat updates.
 - **CI/CD & Dependency Hygiene** — GitHub Actions workflow (`.github/workflows/ci.yml`) running typecheck, unit tests, production builds, `.env` leak checks, and `pnpm audit --audit-level=high`, plus weekly Dependabot updates.
 
 ## Tech Stack
@@ -122,10 +122,15 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 │   │   ├── LiveStateCard3D.tsx    # Live sync loading & offline retry cards
 │   │   ├── MetricsGrid3D.tsx      # 3D telemetry bento grid
 │   │   ├── WorldClock3D.tsx       # Live multi-city world clock
+│   │   ├── CityComparison3D.tsx   # Side-by-side saved city weather comparison
 │   │   ├── CitySearchModal.tsx    # Debounced city search & saved cities modal
+│   │   ├── HistoricalComparison3D.tsx # "On This Day" 1-year-ago weather comparison
+│   │   ├── PreferencesPanel3D.tsx # Theme mode, reduced motion & custom alert thresholds
+│   │   ├── RadarPreview3D.tsx     # Live RainViewer XYZ radar tile viewer & scrubber
 │   │   └── telemetry/
 │   │       ├── AirQualityCard3D.tsx # US AQI & pollutant breakdown card
-│   │       └── AstronomyCard3D.tsx  # Moon phase, daylight & golden hour card
+│   │       ├── AstronomyCard3D.tsx  # Moon phase, daylight & golden hour card
+│   │       └── PollenCard3D.tsx     # Grass, birch, alder, mugwort, olive & ragweed pollen card
 │   ├── services/
 │   │   ├── httpClient.ts          # Hardened fetch wrapper with retries & timeouts
 │   │   ├── locationService.ts     # GPS & IP geolocation + reverse geocoding
@@ -145,7 +150,8 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 │       ├── testHelpers.ts         # Shared live-fetch test fixtures & mocks
 │       ├── index.test.tsx         # UI, routing, live sync, and weather utility tests
 │       ├── securityAndScale.test.tsx # Security, validation, caching, and BFF tests
-│       └── topFeatures.test.tsx   # Swipe deck, persistence, charts & insights tests
+│       ├── topFeatures.test.tsx   # Swipe deck, persistence, charts & insights tests
+│       └── extendedFeatures.test.tsx # Radar tiles, pollen, alerts & comparison tests
 ├── server/
 │   ├── Dockerfile                 # Multi-stage non-root production container
 │   ├── docker-compose.yml         # BFF + Redis 7 production stack
@@ -161,7 +167,8 @@ A cross-platform 3D Weather & Atmospheric Telemetry mobile application built wit
 │       ├── plugins/
 │       │   └── security.ts        # Helmet, CORS, rate limiting & PII log redaction
 │       ├── routes/
-│       │   ├── health.ts          # /healthz & /readyz probes
+│       │   ├── health.ts          # /healthz, /readyz & Prometheus /metrics probes
+│       │   ├── sync.ts            # Token-protected preferences sync & SSE weather stream
 │       │   └── weather.ts         # /api/v1/weather, /search & /reverse-geocode routes
 │       └── __tests__/
 │           └── app.test.ts        # BFF route, caching, rate-limit, and error tests
